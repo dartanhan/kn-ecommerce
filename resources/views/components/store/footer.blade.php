@@ -20,11 +20,10 @@
                 </a>
                 
                 <p class="text-xs sm:text-sm text-[#6B5F5A] leading-relaxed max-w-sm">
-                    Distribuidora e loja especializada em produtos de alto rendimento para nail designers, manicures e especialistas em embelezamento do olhar.
+                    Sua distribuidora especializada em extensão de cílios e embelezamento do olhar, com linha completa de alto rendimento para lash designers, nail designers e manicures.
                 </p>
 
                 <div class="text-xs text-[#6B5F5A] space-y-1">
-                    <div>CNPJ: 00.000.000/0001-00 (Placeholder Oficial)</div>
                     <div>Atendimento: seg a sex das 08h às 18h</div>
                 </div>
             </div>
@@ -57,28 +56,44 @@
             <!-- Col 4: Atendimento & Ajuda -->
             <div class="space-y-3">
                 <h4 class="font-display font-semibold text-base text-[#1C1412]">Atendimento</h4>
-                <ul class="space-y-2 text-xs sm:text-sm">
-                    <li><span class="block text-xs text-[#6B5F5A]">E-mail de Contato:</span> <strong class="text-[#1C1412]">sac@knesmalteria.com.br</strong></li>
-                    <li><span class="block text-xs text-[#6B5F5A]">WhatsApp Suporte:</span> <strong class="text-[#1C1412]">(11) 98765-4321</strong></li>
-                    <li><span class="block text-xs text-[#6B5F5A]">Localização:</span> São Paulo - SP</li>
+                <ul class="space-y-3 text-xs sm:text-sm">
+                    <li class="flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-[#7A1F3D] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                        <div>
+                            <span class="block text-xs text-[#6B5F5A]">E-mail de Contato:</span>
+                            <a href="mailto:sac@kncosmeticos.com" class="font-semibold text-[#1C1412] hover:text-[#7A1F3D] transition-colors">sac@kncosmeticos.com</a>
+                        </div>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-[#7A1F3D] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                        <div>
+                            <span class="block text-xs text-[#6B5F5A]">WhatsApp / Telefone:</span>
+                            <a href="tel:+5521970002569" class="font-semibold text-[#1C1412] hover:text-[#7A1F3D] transition-colors">(21) 97000-2569</a>
+                        </div>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-[#7A1F3D] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <div>
+                            <span class="block text-xs text-[#6B5F5A]">Localização:</span>
+                            <span class="text-[#1C1412]">Rio de Janeiro - RJ</span>
+                        </div>
+                    </li>
                 </ul>
             </div>
 
         </div>
 
-        <!-- Footer Bottom: Payment Seals & Copyright -->
-        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6B5F5A]">
+        <!-- Footer Bottom: Copyright -->
+        <div class="pt-8 flex items-center justify-center text-center text-xs text-[#6B5F5A]">
             <div>
-                &copy; {{ date('Y') }} KN Cosméticos Storefront. Todos os direitos reservados.
-            </div>
-
-            <!-- Payment Badges Mock -->
-            <div class="flex items-center gap-3">
-                <span class="text-[11px] font-semibold text-[#1C1412]">Formas aceitas:</span>
-                <span class="px-2 py-1 bg-[#F7F3EE] rounded border border-[#E6DED6] font-bold text-[10px] text-[#2F6B4F]">PIX</span>
-                <span class="px-2 py-1 bg-[#F7F3EE] rounded border border-[#E6DED6] font-bold text-[10px] text-[#1C1412]">VISA</span>
-                <span class="px-2 py-1 bg-[#F7F3EE] rounded border border-[#E6DED6] font-bold text-[10px] text-[#1C1412]">MASTERCARD</span>
-                <span class="px-2 py-1 bg-[#F7F3EE] rounded border border-[#E6DED6] font-bold text-[10px] text-[#1C1412]">ELO</span>
+                &copy; {{ date('Y') }} KN Cosméticos LTDA. Todos os direitos reservados.
             </div>
         </div>
 
