@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'erp' => [
+        'url' => rtrim((string) env('ERP_API_URL', 'http://erp-nginx'), '/'),
+        'token' => (string) env('ERP_API_TOKEN', ''),
+        'timeout' => (int) env('ERP_API_TIMEOUT', 15),
+    ],
+
 ];

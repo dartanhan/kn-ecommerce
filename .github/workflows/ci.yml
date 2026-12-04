@@ -59,8 +59,10 @@ jobs:
           npm run build
 
       - name: Verify idempotent SQLite bootstrap & migrations
+        env:
+          DB_DATABASE: ${{ github.workspace }}/database/database.sqlite
         run: |
-          test -f database/database.sqlite || touch database/database.sqlite
+          test -f "$DB_DATABASE" || touch "$DB_DATABASE"
           php artisan migrate --force
           php artisan db:seed --class=CatalogSeeder --force
           php artisan migrate --force
