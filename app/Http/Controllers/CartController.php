@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\MockCatalogService;
+use App\Services\CatalogService;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
     public function index()
     {
-        $cart = MockCatalogService::getMockCart();
+        $cart = CatalogService::getMockCart();
         return view('pages.cart', compact('cart'));
     }
 }

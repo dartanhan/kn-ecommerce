@@ -36,9 +36,14 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # Diretorio de trabalho
 WORKDIR /var/www
 
+# Entrypoint idempotente (cria SQLite apenas se nao existir e roda migrations)
+COPY docker/php/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
 # Permissoes
 RUN chown -R www-data:www-data /var/www \
     && chmod -R 775 /var/www
 
 EXPOSE 9000
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["php-fpm"]

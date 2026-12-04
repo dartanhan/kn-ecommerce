@@ -58,5 +58,12 @@ jobs:
           npm ci
           npm run build
 
+      - name: Verify idempotent SQLite bootstrap & migrations
+        run: |
+          test -f database/database.sqlite || touch database/database.sqlite
+          php artisan migrate --force
+          php artisan db:seed --class=CatalogSeeder --force
+          php artisan migrate --force
+
       - name: Run Laravel test suite
         run: php artisan test

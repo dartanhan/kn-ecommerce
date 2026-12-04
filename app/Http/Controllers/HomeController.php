@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\MockCatalogService;
+use App\Services\CatalogService;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
     public function index()
     {
-        $categories = MockCatalogService::getCategories();
-        $featuredProducts = MockCatalogService::getFeaturedProducts(4);
-        $newArrivals = MockCatalogService::getNewArrivals(4);
+        $categories = CatalogService::getCategories();
+        $featuredProducts = CatalogService::getFeaturedProducts(4);
+        $newArrivals = CatalogService::getNewArrivals(4);
 
         return view('pages.home', compact('categories', 'featuredProducts', 'newArrivals'));
     }

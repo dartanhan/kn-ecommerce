@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\MockCatalogService;
+use App\Services\CatalogService;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
     public function index(Request $request)
     {
-        $categories = MockCatalogService::getCategories();
+        $categories = CatalogService::getCategories();
         $filters = [
             'category' => $request->query('categoria'),
             'availability' => $request->query('disponibilidade'),
@@ -19,7 +19,7 @@ class CatalogController extends Controller
             'query' => $request->query('q')
         ];
 
-        $products = MockCatalogService::getProducts($filters);
+        $products = CatalogService::getProducts($filters);
         $totalCount = count($products);
 
         return view('pages.catalog', [
@@ -34,12 +34,12 @@ class CatalogController extends Controller
 
     public function category(Request $request, string $slug)
     {
-        $category = MockCatalogService::getCategoryBySlug($slug);
+        $category = CatalogService::getCategoryBySlug($slug);
         if (!$category) {
             return redirect()->route('catalog.index');
         }
 
-        $categories = MockCatalogService::getCategories();
+        $categories = CatalogService::getCategories();
         $filters = [
             'category' => $slug,
             'availability' => $request->query('disponibilidade'),
@@ -48,7 +48,7 @@ class CatalogController extends Controller
             'sort' => $request->query('ordenar', 'relevance'),
         ];
 
-        $products = MockCatalogService::getProducts($filters);
+        $products = CatalogService::getProducts($filters);
         $totalCount = count($products);
 
         return view('pages.category', [
@@ -64,7 +64,7 @@ class CatalogController extends Controller
     public function search(Request $request)
     {
         $query = $request->query('q', '');
-        $categories = MockCatalogService::getCategories();
+        $categories = CatalogService::getCategories();
         $filters = [
             'query' => $query,
             'availability' => $request->query('disponibilidade'),
@@ -73,7 +73,7 @@ class CatalogController extends Controller
             'sort' => $request->query('ordenar', 'relevance'),
         ];
 
-        $products = $query !== '' ? MockCatalogService::getProducts($filters) : [];
+        $products = $query !== '' ? CatalogService::getProducts($filters) : [];
         $totalCount = count($products);
 
         return view('pages.search', [
