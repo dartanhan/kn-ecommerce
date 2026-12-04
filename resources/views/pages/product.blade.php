@@ -53,22 +53,27 @@
                 @endif
 
                 <!-- Quantity & CTAs -->
-                <div class="pt-2 space-y-3">
+                <form method="POST" action="{{ route('cart.add') }}" class="pt-2 space-y-3">
+                    @csrf
+                    <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+                    @if(!empty($product['variants'][0]['id']))
+                        <input type="hidden" name="variant_id" value="{{ $product['variants'][0]['id'] }}">
+                    @endif
                     <div class="flex items-center gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Quantidade</label>
                             <x-store.qty-stepper :value="1" :max="$product['stock'] > 0 ? $product['stock'] : 1" />
                         </div>
                         <div class="flex-1 pt-5">
-                            <x-store.add-to-cart-button :disabled="$product['stock'] <= 0" label="Adicionar à Sacola" />
+                            <x-store.add-to-cart-button type="submit" :disabled="$product['stock'] <= 0" label="Adicionar à Sacola" />
                         </div>
                     </div>
 
                     <a href="{{ route('checkout.index') }}" 
                        class="w-full py-3 bg-transparent hover:bg-[#F7F3EE] text-[#1C1412] border border-[#1C1412] rounded-lg font-semibold text-sm flex items-center justify-center transition-colors">
-                        Comprar Agora com 1 Clique
+                        Ir para o Checkout
                     </a>
-                </div>
+                </form>
 
                 <!-- Shipping Placeholder UX -->
                 <div class="pt-4 border-t border-[#E6DED6]">

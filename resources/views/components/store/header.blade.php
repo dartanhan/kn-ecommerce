@@ -1,4 +1,7 @@
-@props(['cartCount' => 4])
+@props(['cartCount' => null])
+@php
+    $resolvedCartCount = $cartCount ?? app(\App\Services\CartService::class)->getCart()['items_count'];
+@endphp
 
 <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E6DED6] transition-all duration-200">
     <div class="kn-container">
@@ -64,14 +67,52 @@
                     </svg>
                 </button>
 
-                <!-- My Account Link -->
-                <a href="{{ route('login') }}" 
-                   class="flex items-center gap-2 text-sm text-[#1C1412] hover:text-[#7A1F3D] p-2 rounded-md font-medium transition-colors">
-                    <svg class="w-5 h-5 text-[#6B5F5A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                    <span class="hidden sm:inline">Minha Conta</span>
-                </a>
+                <!-- My Account Link / Dropdown -->
+                @auth
+                    <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                        <button type="button"
+                                @click="open = !open"
+                                class="flex items-center gap-2 text-sm text-[#1C1412] hover:text-[#7A1F3D] p-2 rounded-md font-medium transition-colors">
+                            <span class="w-7 h-7 rounded-full bg-[#7A1F3D] text-white text-xs font-bold flex items-center justify-center">
+                                {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
+                            </span>
+                            <span class="hidden sm:inline max-w-[120px] truncate">{{ explode(' ', trim(auth()->user()->name))[0] }}</span>
+                            <svg class="w-3.5 h-3.5 text-[#6B5F5A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+
+                        <div x-show="open"
+                             x-transition
+                             style="display: none;"
+                             class="absolute right-0 mt-2 w-56 bg-white rounded-xl border border-[#E6DED6] shadow-lg py-2 z-50">
+                            <div class="px-4 py-2 border-b border-[#F7F3EE]">
+                                <div class="text-xs font-bold text-[#1C1412] truncate">{{ auth()->user()->name }}</div>
+                                <div class="text-[11px] text-[#6B5F5A] truncate">{{ auth()->user()->email }}</div>
+                            </div>
+                            <a href="{{ route('account.profile') }}" class="block px-4 py-2 text-xs font-medium text-[#1C1412] hover:bg-[#F7F3EE] hover:text-[#7A1F3D]">
+                                Meus Dados &amp; Endereço
+                            </a>
+                            <a href="{{ route('account.orders') }}" class="block px-4 py-2 text-xs font-medium text-[#1C1412] hover:bg-[#F7F3EE] hover:text-[#7A1F3D]">
+                                Meus Pedidos
+                            </a>
+                            <form method="POST" action="{{ route('logout') }}" class="border-t border-[#F7F3EE] mt-1 pt-1">
+                                @csrf
+                                <button type="submit" class="w-full text-left px-4 py-2 text-xs font-medium text-[#A33B3B] hover:bg-[#FDF2F2]">
+                                    Sair da Conta
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <a href="{{ route('login') }}" 
+                       class="flex items-center gap-2 text-sm text-[#1C1412] hover:text-[#7A1F3D] p-2 rounded-md font-medium transition-colors">
+                        <svg class="w-5 h-5 text-[#6B5F5A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                        <span class="hidden sm:inline">Entrar / Cadastrar</span>
+                    </a>
+                @endauth
 
                 <!-- Cart Button -->
                 <a href="{{ route('cart.index') }}" 
@@ -81,7 +122,7 @@
                     </svg>
                     <span class="hidden sm:inline">Sacola</span>
                     <span class="bg-[#7A1F3D] text-white text-[11px] font-bold rounded-full w-5 h-5 flex items-center justify-center -ml-0.5 shadow-sm">
-                        {{ $cartCount }}
+                        {{ $resolvedCartCount }}
                     </span>
                 </a>
             </div>

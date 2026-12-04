@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Notifications\VerifyEmailPtBr;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
+use Tests\TestCase;
+
+class AuthAndVerificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_can_register_and_receives_email_verification(): void
+    {
+        Notification::fake();
+
+        $response = $this->post('/cadastro', [
+            'name' => 'Mariana Silveira',
+            'email' => 'mariana@kncosmeticos.com.br',
+            'phone' => '(11) 98765-4321',
+            'password' => 'SenhaForte123!',
+            'password_confirmation' => 'SenhaForte123!',
+        ]);
+
+        $response->assertRedirect('/email/verificar');
+
+        $user = User::where('email', 'mariana@kncosmeticos.com.br')->firstOrFail();
+        $this->assertSame('(11) 98765-4321', $user->phone);
+        $this->assertNull($user->email_verified_at);
+
+        Notification::assertSentTo($user, VerifyEmailPtBr::class);
+
+        $verifyUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(30),
+            ['id' => $user->id, 'hash' => sha1($user->email)]
+        );
+
+        $this->get($verifyUrl)->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->email_verified_at);
+
+        $this->put('/minha-conta', [
+            'name' => 'Mariana Silveira Atualizada',
+            'phone' => '(11) 99999-0000',
+            'address_zip' => '01418-100',
+            'address_city' => 'São Paulo',
+            'address_state' => 'SP',
+        ])->assertRedirect();
+
+        $this->assertSame('Mariana Silveira Atualizada', $user->fresh()->name);
+        $this->assertSame('01418-100', $user->fresh()->address_zip);
+    }
+
+    public function test_honeypot_blocks_bot_registration(): void
+    {
+        $this->post('/cadastro', [
+            'website' => 'https://spam-bot.example',
+            'name' => 'Bot Spam',
+            'email' => 'bot@spam.example',
+            'phone' => '11999999999',
+            'password' => 'SenhaForte123!',
+            'password_confirmation' => 'SenhaForte123!',
+        ])->assertRedirect()->assertSessionHas('error');
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_recaptcha_is_enforced_when_configured(): void
+    {
+        config([
+            'services.recaptcha.site_key' => 'site-key',
+            'services.recaptcha.secret_key' => 'secret-key',
+        ]);
+
+        Http::fake([
+            'https://www.google.com/recaptcha/api/siteverify' => Http::response(['success' => false]),
+        ]);
+
+        $this->post('/cadastro', [
+            'name' => 'Teste Recaptcha',
+            'email' => 'teste@kncosmeticos.com.br',
+            'phone' => '11999999999',
+            'password' => 'SenhaForte123!',
+            'password_confirmation' => 'SenhaForte123!',
+            'g-recaptcha-response' => 'invalid-token',
+        ])->assertSessionHasErrors('recaptcha');
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_login_rate_limits_excessive_failed_attempts(): void
+    {
+        User::factory()->create([
+            'email' => 'cliente@kncosmeticos.com.br',
+            'password' => 'SenhaForte123!',
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', [
+                'email' => 'cliente@kncosmeticos.com.br',
+                'password' => 'errada',
+            ])->assertSessionHasErrors('email');
+        }
+
+        $this->post('/login', [
+            'email' => 'cliente@kncosmeticos.com.br',
+            'password' => 'errada',
+        ])->assertSessionHas('error');
+    }
+}

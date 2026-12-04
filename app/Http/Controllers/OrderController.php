@@ -2,20 +2,73 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Services\CatalogService;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
-    public function completed()
+    public function completed(Request $request)
     {
-        $order = CatalogService::getMockOrder();
+        $order = $this->resolveOrder($request);
         return view('pages.order-completed', compact('order'));
     }
 
-    public function tracking()
+    public function tracking(Request $request)
     {
-        $order = CatalogService::getMockOrder();
+        $order = $this->resolveOrder($request);
         return view('pages.order-tracking', compact('order'));
+    }
+
+    private function resolveOrder(Request $request): array
+    {
+        $code = (string) ($request->query('code') ?: session('last_order_code', ''));
+
+        $model = $code !== ''
+            ? Order::with('items.product.images')->where('code', $code)->first()
+            : Order::with('items.product.images')->latest('id')->first();
+
+        if (! $model) {
+            return CatalogService::getMockOrder();
+        }
+
+        $addr = $model->shipping_address ?? [];
+
+        return [
+            'code' => $model->code,
+            'codigo_origem' => $model->codigo_origem,
+            'erp_codigo' => $model->erp_codigo,
+            'erp_sync_status' => $model->erp_sync_status,
+            'created_at' => $model->created_at?->format('d/m/Y \à\s H:i') ?? '',
+            'customer' => [
+                'name' => $model->customer_name,
+                'email' => $model->customer_email,
+                'phone' => $model->customer_phone ?? '',
+                'address' => trim(($addr['rua'] ?? '') . ', ' . ($addr['numero'] ?? '') . (! empty($addr['complemento']) ? ' - ' . $addr['complemento'] : '')),
+                'neighborhood' => $addr['bairro'] ?? '',
+                'city' => $addr['cidade'] ?? '',
+                'state' => $addr['uf'] ?? '',
+                'zip' => $addr['cep'] ?? '',
+            ],
+            'items' => $model->items->map(fn ($item) => [
+                'name' => $item->product_name,
+                'variant' => $item->variant_name ?? 'Padrão',
+                'price' => (float) $item->unit_price,
+                'quantity' => (int) $item->quantity,
+                'subtotal' => (float) $item->subtotal,
+                'image' => $item->product?->images->first()?->path ?? '/images/products/builder-gel.jpg',
+            ])->values()->all(),
+            'subtotal' => (float) $model->subtotal,
+            'shipping' => (float) $model->shipping_cost,
+            'total' => (float) $model->total,
+            'payment_method' => $model->payment_method === 'PIX' ? 'PIX (Confirmação Imediata)' : 'Cartão de Crédito',
+            'status' => $model->status,
+            'steps' => [
+                ['label' => 'Pedido Recebido', 'completed' => true, 'date' => $model->created_at?->format('d/m H:i') ?? ''],
+                ['label' => 'Pagamento Confirmado', 'completed' => $model->status === 'pago', 'date' => $model->paid_at?->format('d/m H:i') ?? ''],
+                ['label' => 'Integrado ao ERP', 'completed' => $model->erp_sync_status === 'synced', 'date' => $model->erp_codigo ? "ERP {$model->erp_codigo}" : 'Em fila'],
+                ['label' => 'Pronto para Envio', 'completed' => false, 'date' => 'Em separação'],
+            ],
+        ];
     }
 }

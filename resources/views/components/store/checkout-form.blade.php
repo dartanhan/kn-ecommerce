@@ -1,15 +1,32 @@
-<div x-data="{ 
+<form method="POST" action="{{ route('checkout.store') }}"
+     x-data="{ 
         step: 1, 
         cepLoading: false, 
         cepFilled: true,
-        paymentMethod: 'pix',
-        cep: '01418-100',
-        rua: 'Alameda Santos',
-        bairro: 'Cerqueira César',
-        cidade: 'São Paulo',
-        uf: 'SP'
+        paymentMethod: '{{ old('payment_method', 'pix') }}',
+        cep: '{{ old('cep', '01418-100') }}',
+        rua: '{{ old('rua', 'Alameda Santos') }}',
+        bairro: '{{ old('bairro', 'Cerqueira César') }}',
+        cidade: '{{ old('cidade', 'São Paulo') }}',
+        uf: '{{ old('uf', 'SP') }}'
      }" 
      class="space-y-8">
+    @csrf
+    <input type="hidden" name="payment_method" :value="paymentMethod">
+
+    @if (session('error'))
+        <div class="bg-[#FDF2F2] border border-[#F5C2C2] text-[#A33B3B] rounded-lg p-4 text-xs font-medium">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="bg-[#FDF2F2] border border-[#F5C2C2] text-[#A33B3B] rounded-lg p-4 text-xs space-y-1">
+            @foreach ($errors->all() as $err)
+                <div>• {{ $err }}</div>
+            @endforeach
+        </div>
+    @endif
 
     <!-- Progress Indicator -->
     <div class="flex items-center justify-between pb-6 border-b border-[#E6DED6]">
@@ -49,19 +66,19 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">E-mail para envio de nota e rastreio *</label>
-                    <input type="email" value="mariana.silveira@exemplo.com.br" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="email" name="customer_email" required value="{{ old('customer_email', 'mariana.silveira@exemplo.com.br') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Nome Completo *</label>
-                    <input type="text" value="Mariana Silveira" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="customer_name" required value="{{ old('customer_name', 'Mariana Silveira') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">CPF *</label>
-                    <input type="text" value="382.910.448-21" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="customer_document" value="{{ old('customer_document', '382.910.448-21') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Telefone / WhatsApp *</label>
-                    <input type="tel" value="(11) 98765-4321" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="tel" name="customer_phone" required value="{{ old('customer_phone', '(11) 98765-4321') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
             </div>
         </div>
@@ -77,33 +94,33 @@
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">CEP *</label>
                     <div class="relative">
-                        <input type="text" x-model="cep" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                        <input type="text" name="cep" required x-model="cep" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                         <span class="absolute inset-y-0 right-3 flex items-center text-xs text-[#2F6B4F] font-bold">✓</span>
                     </div>
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Logradouro / Rua *</label>
-                    <input type="text" x-model="rua" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="rua" required x-model="rua" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Número *</label>
-                    <input type="text" value="1200" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="numero" required value="{{ old('numero', '1200') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Complemento</label>
-                    <input type="text" value="Apto 82" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="complemento" value="{{ old('complemento', 'Apto 82') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Bairro *</label>
-                    <input type="text" x-model="bairro" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="bairro" required x-model="bairro" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Cidade *</label>
-                    <input type="text" x-model="cidade" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="cidade" required x-model="cidade" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Estado (UF) *</label>
-                    <input type="text" x-model="uf" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="uf" required maxlength="4" x-model="uf" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
             </div>
 
@@ -215,11 +232,11 @@
                     class="py-3.5 px-6 border border-[#E6DED6] bg-white hover:bg-[#F7F3EE] text-[#6B5F5A] font-semibold text-sm rounded-lg transition-colors">
                 &larr; Voltar
             </button>
-            <a href="{{ route('order.completed') }}" 
+            <button type="submit" 
                class="flex-1 py-3.5 bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold text-sm rounded-lg flex items-center justify-center gap-2 shadow-md transition-colors">
-                <span>Finalizar Pedido Demonstrativo</span>
+                <span>Finalizar Pedido</span>
                 <span>&rarr;</span>
-            </a>
+            </button>
         </div>
     </div>
-</div>
+</form>

@@ -7,6 +7,8 @@
 
     <title>{{ $title ?? 'KN Cosméticos — E-commerce Profissional de Esmaltaria & Beleza' }}</title>
     <meta name="description" content="{{ $metaDescription ?? 'Loja oficial da KN Cosméticos. Géis construtores, esmaltes em gel, cabines UV/LED, pinças e produtos de alta performance para profissionais de beleza.' }}">
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=2">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=2">
 
     <!-- Google Fonts: Cormorant Garamond (Display) & Manrope (UI) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

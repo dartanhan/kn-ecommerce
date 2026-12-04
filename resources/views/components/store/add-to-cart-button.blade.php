@@ -1,8 +1,8 @@
-@props(['disabled' => false, 'label' => 'Comprar'])
+@props(['disabled' => false, 'label' => 'Comprar', 'type' => 'button'])
 
 <div x-data="{ adding: false, added: false }" class="w-full">
-    <button type="button" 
-            @click="adding = true; setTimeout(() => { adding = false; added = true; setTimeout(() => added = false, 2000) }, 500)"
+    <button type="{{ $type }}" 
+            @click="if ('{{ $type }}' === 'button') { adding = true; setTimeout(() => { adding = false; added = true; setTimeout(() => added = false, 2000) }, 500) } else { adding = true }"
             {{ $disabled ? 'disabled' : '' }}
             class="w-full h-12 px-6 rounded-lg font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow-md {{ $disabled ? 'bg-[#E6DED6] text-[#6B5F5A] cursor-not-allowed shadow-none' : 'bg-[#7A1F3D] hover:bg-[#5E1730] text-white active:scale-[0.99]' }}">
         

@@ -6,6 +6,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OrderController;
 
@@ -22,14 +23,38 @@ Route::get('/produto/{slugWithId}', [ProductController::class, 'show'])->name('p
 
 // 4. Carrinho
 Route::get('/carrinho', [CartController::class, 'index'])->name('cart.index');
+Route::post('/carrinho/adicionar', [CartController::class, 'add'])->name('cart.add');
+Route::patch('/carrinho/atualizar', [CartController::class, 'update'])->name('cart.update');
+Route::delete('/carrinho/remover', [CartController::class, 'remove'])->name('cart.remove');
 
-// 5. Checkout Visual
+// 5. Checkout
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 
-// 6. Autenticação Visual
-Route::get('/login', [AuthController::class, 'login'])->name('login');
-Route::get('/cadastro', [AuthController::class, 'register'])->name('register');
-Route::get('/recuperar-senha', [AuthController::class, 'forgotPassword'])->name('password.request');
+// 6. Autenticação e Verificação de E-mail
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'login'])->name('login');
+    Route::post('/login', [AuthController::class, 'authenticate'])->name('login.store');
+    Route::get('/cadastro', [AuthController::class, 'register'])->name('register');
+    Route::post('/cadastro', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
+    Route::get('/recuperar-senha', [AuthController::class, 'forgotPassword'])->name('password.request');
+});
+
+Route::get('/email/verificar/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/email/verificar', [AuthController::class, 'verificationNotice'])->name('verification.notice');
+    Route::post('/email/reenviar', [AuthController::class, 'resendVerification'])
+        ->middleware('throttle:3,1')
+        ->name('verification.send');
+
+    Route::get('/minha-conta', [AccountController::class, 'profile'])->name('account.profile');
+    Route::put('/minha-conta', [AccountController::class, 'updateProfile'])->name('account.profile.update');
+    Route::get('/meus-pedidos', [AccountController::class, 'orders'])->name('account.orders');
+});
 
 // 7. Pedido Concluído e Acompanhamento
 Route::get('/pedido/concluido', [OrderController::class, 'completed'])->name('order.completed');
