@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
+    private const PER_PAGE = 12;
+
     public function index(Request $request)
     {
         $categories = CatalogService::getCategories();
@@ -16,26 +18,26 @@ class CatalogController extends Controller
             'min_price' => $request->query('preco_min'),
             'max_price' => $request->query('preco_max'),
             'sort' => $request->query('ordenar', 'relevance'),
-            'query' => $request->query('q')
+            'query' => $request->query('q'),
         ];
 
-        $products = CatalogService::getProducts($filters);
-        $totalCount = count($products);
+        $paginator = CatalogService::getPaginatedProducts($filters, self::PER_PAGE);
 
         return view('pages.catalog', [
-            'products' => $products,
+            'products' => $paginator->items(),
+            'paginator' => $paginator,
             'categories' => $categories,
             'filters' => $filters,
-            'totalCount' => $totalCount,
+            'totalCount' => $paginator->total(),
             'currentCategory' => null,
-            'title' => 'Catálogo Completo de Cosméticos'
+            'title' => 'Catálogo Completo de Cosméticos',
         ]);
     }
 
     public function category(Request $request, string $slug)
     {
         $category = CatalogService::getCategoryBySlug($slug);
-        if (!$category) {
+        if (! $category) {
             return redirect()->route('catalog.index');
         }
 
@@ -48,16 +50,16 @@ class CatalogController extends Controller
             'sort' => $request->query('ordenar', 'relevance'),
         ];
 
-        $products = CatalogService::getProducts($filters);
-        $totalCount = count($products);
+        $paginator = CatalogService::getPaginatedProducts($filters, self::PER_PAGE);
 
         return view('pages.category', [
             'category' => $category,
-            'products' => $products,
+            'products' => $paginator->items(),
+            'paginator' => $paginator,
             'categories' => $categories,
             'filters' => $filters,
-            'totalCount' => $totalCount,
-            'title' => $category['name']
+            'totalCount' => $paginator->total(),
+            'title' => $category['name'],
         ]);
     }
 
@@ -73,16 +75,16 @@ class CatalogController extends Controller
             'sort' => $request->query('ordenar', 'relevance'),
         ];
 
-        $products = $query !== '' ? CatalogService::getProducts($filters) : [];
-        $totalCount = count($products);
+        $paginator = $query !== '' ? CatalogService::getPaginatedProducts($filters, self::PER_PAGE) : null;
 
         return view('pages.search', [
-            'products' => $products,
+            'products' => $paginator ? $paginator->items() : [],
+            'paginator' => $paginator,
             'categories' => $categories,
             'filters' => $filters,
-            'totalCount' => $totalCount,
+            'totalCount' => $paginator ? $paginator->total() : 0,
             'query' => $query,
-            'title' => 'Busca por: ' . ($query ?: 'Todos os produtos')
+            'title' => 'Busca por: ' . ($query ?: 'Todos os produtos'),
         ]);
     }
 }

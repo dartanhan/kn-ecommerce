@@ -59,9 +59,13 @@ class CatalogServiceTest extends TestCase
         $this->seed(CatalogSeeder::class);
 
         $this->get('/')->assertOk()->assertSee('Builder Gel');
-        $this->get('/produtos')->assertOk()->assertSee('Esmaltação em Gel');
+        $this->get('/produtos')->assertOk()->assertSee('Esmaltação em Gel')->assertDontSee('TOP-DMD-06');
         $this->get('/c/esmalte-gel')->assertOk()->assertSee('Rouge Éclat');
         $this->get('/produto/1')->assertOk()->assertSee('GEL-BLD-01');
         $this->get('/busca?q=Builder')->assertOk()->assertSee('Builder Gel');
+
+        $paginator = CatalogService::getPaginatedProducts([], 3);
+        $this->assertCount(3, $paginator->items());
+        $this->assertSame(7, $paginator->total());
     }
 }

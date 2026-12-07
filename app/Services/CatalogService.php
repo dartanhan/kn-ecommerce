@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 class CatalogService
@@ -14,7 +15,7 @@ class CatalogService
     {
         return Category::query()
             ->where('is_active', true)
-            ->withCount(['products' => fn (Builder $q) => $q->where('is_active', true)])
+            ->withCount(['products' => fn (Builder $q) => $q->where('is_active', true)->where('stock', '>', 0)])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get()
@@ -27,13 +28,29 @@ class CatalogService
         $category = Category::query()
             ->where('slug', $slug)
             ->where('is_active', true)
-            ->withCount(['products' => fn (Builder $q) => $q->where('is_active', true)])
+            ->withCount(['products' => fn (Builder $q) => $q->where('is_active', true)->where('stock', '>', 0)])
             ->first();
 
         return $category ? self::formatCategory($category) : null;
     }
 
     public static function getProducts(array $filters = []): array
+    {
+        return self::buildProductsQuery($filters)
+            ->get()
+            ->map(fn (Product $product) => self::formatProduct($product))
+            ->all();
+    }
+
+    public static function getPaginatedProducts(array $filters = [], int $perPage = 12): LengthAwarePaginator
+    {
+        return self::buildProductsQuery($filters)
+            ->paginate($perPage)
+            ->withQueryString()
+            ->through(fn (Product $product) => self::formatProduct($product));
+    }
+
+    private static function buildProductsQuery(array $filters = []): Builder
     {
         $query = Product::query()
             ->where('is_active', true)
@@ -44,12 +61,11 @@ class CatalogService
             $query->whereHas('category', fn (Builder $q) => $q->where('slug', $categorySlug));
         }
 
-        if (! empty($filters['availability'])) {
-            if ($filters['availability'] === 'in_stock') {
-                $query->where('stock', '>', 0);
-            } elseif ($filters['availability'] === 'out_of_stock') {
-                $query->where('stock', '<=', 0);
-            }
+        if (($filters['availability'] ?? null) === 'out_of_stock') {
+            $query->where('stock', '<=', 0);
+        } else {
+            // Por padrão, exibe na vitrine apenas produtos com estoque disponível
+            $query->where('stock', '>', 0);
         }
 
         if (! empty($filters['query'])) {
@@ -79,9 +95,7 @@ class CatalogService
             default => $query->orderByDesc('featured')->orderBy('id'),
         };
 
-        return $query->get()
-            ->map(fn (Product $product) => self::formatProduct($product))
-            ->all();
+        return $query;
     }
 
     public static function getProductById(int $id): ?array
@@ -99,6 +113,7 @@ class CatalogService
         return Product::query()
             ->where('is_active', true)
             ->where('featured', true)
+            ->where('stock', '>', 0)
             ->with(['category', 'variants', 'images'])
             ->orderBy('id')
             ->limit($limit)
