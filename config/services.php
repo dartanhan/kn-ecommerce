@@ -46,4 +46,8 @@ return [
         'secret_key' => (string) env('RECAPTCHA_SECRET_KEY', ''),
     ],
 
+    'store' => [
+        'allow_registration' => filter_var(env('STORE_ALLOW_REGISTRATION', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
 ];

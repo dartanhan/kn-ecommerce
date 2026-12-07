@@ -48,11 +48,13 @@
             </button>
         </form>
 
-        <div class="mt-6 pt-6 border-t border-[#E6DED6] text-center text-xs text-[#6B5F5A]">
-            Ainda não tem conta?
-            <a href="{{ route('register') }}" class="font-bold text-[#7A1F3D] hover:underline">
-                Criar conta grátis
-            </a>
-        </div>
+        @if (config('services.store.allow_registration'))
+            <div class="mt-6 pt-6 border-t border-[#E6DED6] text-center text-xs text-[#6B5F5A]">
+                Ainda não tem conta?
+                <a href="{{ route('register') }}" class="font-bold text-[#7A1F3D] hover:underline">
+                    Criar conta grátis
+                </a>
+            </div>
+        @endif
     </x-store.auth-card>
 </x-layouts.app>

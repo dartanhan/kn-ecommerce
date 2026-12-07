@@ -123,4 +123,22 @@ class AuthAndVerificationTest extends TestCase
             'password' => 'errada',
         ])->assertSessionHas('error');
     }
+
+    public function test_registration_can_be_disabled_via_config_flag(): void
+    {
+        config(['services.store.allow_registration' => false]);
+
+        $this->get('/login')->assertOk()->assertDontSee('Criar conta grátis');
+        $this->get('/cadastro')->assertRedirect('/login');
+
+        $this->post('/cadastro', [
+            'name' => 'Mariana Silveira',
+            'email' => 'mariana.silveira@kncosmeticos.com.br',
+            'phone' => '(11) 98765-4321',
+            'password' => 'SenhaForte123',
+            'password_confirmation' => 'SenhaForte123',
+        ])->assertRedirect('/login');
+
+        $this->assertDatabaseCount('users', 0);
+    }
 }

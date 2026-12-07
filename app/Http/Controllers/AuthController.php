@@ -66,11 +66,20 @@ class AuthController extends Controller
 
     public function register()
     {
+        if (! config('services.store.allow_registration')) {
+            return redirect()->route('login')
+                ->with('error', 'O cadastro de novas contas está temporariamente desabilitado.');
+        }
+
         return view('pages.auth.register');
     }
 
     public function store(Request $request): RedirectResponse
     {
+        if (! config('services.store.allow_registration')) {
+            return redirect()->route('login')
+                ->with('error', 'O cadastro de novas contas está temporariamente desabilitado.');
+        }
         // Honeypot + tempo mínimo anti-bot
         if ($request->filled('website') || ! $this->passedHumanTimingCheck($request)) {
             return back()->withInput($request->except('password', 'password_confirmation'))
