@@ -29,6 +29,17 @@ class SyncErpStockCommand extends Command
                 ->all();
 
             if (empty($skus)) {
+                ErpSyncLog::create([
+                    'entity' => 'stock',
+                    'direction' => 'erp_to_ecom',
+                    'status' => 'success',
+                    'records_processed' => 0,
+                    'records_failed' => 0,
+                    'message' => 'Nenhuma variação vinculada ao ERP ainda. Sincronize os Produtos primeiro.',
+                    'started_at' => $startedAt,
+                    'finished_at' => now(),
+                ]);
+
                 $this->info('Nenhuma variação vinculada ao ERP para atualizar.');
                 return self::SUCCESS;
             }
