@@ -11,9 +11,11 @@
                 Enviamos um link de confirmação para <strong class="text-[#1C1412]">{{ auth()->user()->email }}</strong>.
                 Clique no link recebido para ativar sua conta.
             </p>
-            <p class="text-[11px] text-[#6B5F5A]">
-                Em ambiente local (`MAIL_MAILER=log`), o link de confirmação também é registrado em <code>storage/logs/laravel.log</code>.
-            </p>
+            @if (app()->isLocal() && config('mail.default') === 'log')
+                <p class="text-[11px] text-[#6B5F5A]">
+                    Em ambiente local (<code>MAIL_MAILER=log</code>), o link de confirmação também é registrado em <code>storage/logs/laravel.log</code>.
+                </p>
+            @endif
         </div>
 
         <form method="POST" action="{{ route('verification.send') }}" class="mt-6">

@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
             CatalogSeeder::class,
         ]);
 
-        if (! User::where('email', 'test@example.com')->exists()) {
+        if (function_exists('fake') && ! app()->isProduction() && ! User::where('email', 'test@example.com')->exists()) {
             User::factory()->create([
                 'name' => 'Test User',
                 'email' => 'test@example.com',
