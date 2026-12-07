@@ -2,9 +2,14 @@
     <div class="kn-container py-6">
         
         <!-- Breadcrumbs -->
+        @php
+            $categoryUrl = !empty($product['category_slug'])
+                ? route('category.show', $product['category_slug'])
+                : route('catalog.index');
+        @endphp
         <x-store.breadcrumb :items="[
             'Produtos' => route('catalog.index'), 
-            $product['category_name'] => route('category.show', $product['category_slug']),
+            $product['category_name'] => $categoryUrl,
             $product['name'] => ''
         ]" />
 
@@ -22,8 +27,8 @@
                 <div>
                     <!-- Category & SKU Line -->
                     <div class="flex items-center justify-between text-xs text-[#6B5F5A] mb-2">
-                        <a href="{{ route('category.show', $product['category_slug']) }}" class="font-bold uppercase tracking-wider text-[#B0894D] hover:underline">
-                            {{ $product['category_name'] }} &bull; {{ $product['subcategory'] }}
+                        <a href="{{ $categoryUrl }}" class="font-bold uppercase tracking-wider text-[#B0894D] hover:underline">
+                            {{ $product['category_name'] }}@if(!empty($product['subcategory'])) &bull; {{ $product['subcategory'] }}@endif
                         </a>
                         <span class="font-mono">SKU: {{ $product['sku'] }}</span>
                     </div>

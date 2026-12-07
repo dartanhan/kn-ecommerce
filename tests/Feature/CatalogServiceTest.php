@@ -67,5 +67,17 @@ class CatalogServiceTest extends TestCase
         $paginator = CatalogService::getPaginatedProducts([], 3);
         $this->assertCount(3, $paginator->items());
         $this->assertSame(7, $paginator->total());
+
+        $uncategorized = Product::create([
+            'category_id' => null,
+            'name' => 'Produto Sem Categoria ERP',
+            'slug' => 'produto-sem-categoria-erp',
+            'sku' => 'ERP-NOCAT-1',
+            'price' => 59.90,
+            'stock' => 4,
+            'is_active' => true,
+        ]);
+
+        $this->get('/produto/' . $uncategorized->id)->assertOk()->assertSee('ERP-NOCAT-1');
     }
 }
