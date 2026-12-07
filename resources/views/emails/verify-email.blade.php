@@ -60,8 +60,9 @@
 
                     <!-- Footer -->
                     <tr>
-                        <td align="center" style="background-color:#F7F3EE; padding:18px 32px; border-top:1px solid #E6DED6; font-size:11px; color:#6B5F5A;">
-                            © {{ date('Y') }} KN Cosméticos • Todos os direitos reservados.
+                        <td align="center" style="background-color:#F7F3EE; padding:18px 32px; border-top:1px solid #E6DED6; font-size:11px; color:#6B5F5A; line-height:1.6;">
+                            <div>Este é um e-mail automático, por favor não responda a esta mensagem.</div>
+                            <div style="margin-top:4px;">© {{ date('Y') }} KN Cosméticos • Todos os direitos reservados.</div>
                         </td>
                     </tr>
                 </table>
