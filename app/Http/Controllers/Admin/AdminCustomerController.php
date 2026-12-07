@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ErpSyncLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +48,14 @@ class AdminCustomerController extends Controller
             'unverified' => User::whereNull('email_verified_at')->count(),
         ];
 
-        return view('pages.admin.customers', compact('customers', 'stats', 'search', 'status', 'perPage'));
+        $emailFailures = ErpSyncLog::query()
+            ->where('entity', 'email')
+            ->where('status', 'failed')
+            ->latest('id')
+            ->limit(3)
+            ->get();
+
+        return view('pages.admin.customers', compact('customers', 'stats', 'search', 'status', 'perPage', 'emailFailures'));
     }
 
     public function toggleBlock(Request $request, User $user): RedirectResponse

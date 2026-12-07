@@ -46,6 +46,19 @@
             </div>
         @endif
 
+        @if (! empty($emailFailures) && $emailFailures->isNotEmpty())
+            <div class="mt-6 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-xs space-y-1.5">
+                <div class="font-bold flex items-center gap-2">
+                    <span>⚠️ Últimas falhas de envio de e-mail registradas</span>
+                </div>
+                @foreach ($emailFailures as $log)
+                    <div class="text-[11px] text-amber-800">
+                        <strong>{{ $log->created_at?->format('d/m H:i') }}:</strong> {{ \Illuminate\Support\Str::limit($log->message, 160) }}
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
         <!-- Search -->
         <form method="GET" action="{{ route('admin.customers.index') }}" data-no-loading="1" onsubmit="event.preventDefault(); window.knLoadCustomersPanel(this.action + '?' + new URLSearchParams(new FormData(this)).toString());" class="mt-6 bg-white rounded-xl border border-[#E6DED6] p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
             <input type="hidden" name="status" id="customers-status-input" value="{{ $status }}">

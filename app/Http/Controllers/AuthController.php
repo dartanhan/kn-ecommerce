@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ErpSyncLog;
 use App\Models\User;
 use App\Rules\ValidCustomerEmail;
 use Illuminate\Auth\Events\Registered;
@@ -121,10 +122,13 @@ class AuthController extends Controller
         try {
             event(new Registered($user));
         } catch (\Throwable $e) {
-            Log::warning('Falha ao enviar e-mail de verificação no cadastro.', [
-                'user_id' => $user->id,
-                'error' => $e->getMessage(),
-            ]);
+            $this->recordEmailFailure($user, $e);
+
+            Auth::login($user);
+            $request->session()->regenerate();
+
+            return redirect()->route('verification.notice')
+                ->with('error', 'Sua conta foi criada, mas não conseguimos enviar o e-mail de confirmação agora. Clique em "Reenviar" em instantes.');
         }
 
         Auth::login($user);
@@ -193,9 +197,36 @@ class AuthController extends Controller
             return redirect()->route('home');
         }
 
-        $request->user()->sendEmailVerificationNotification();
+        try {
+            $request->user()->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            $this->recordEmailFailure($request->user(), $e);
+
+            return back()->with('error', 'Não foi possível enviar o e-mail de confirmação no momento. Nossa equipe já foi notificada.');
+        }
 
         return back()->with('success', 'Novo link de verificação enviado para o seu e-mail.');
+    }
+
+    private function recordEmailFailure(User $user, \Throwable $e): void
+    {
+        Log::error('Falha ao enviar e-mail de verificação.', [
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'error' => $e->getMessage(),
+        ]);
+
+        ErpSyncLog::create([
+            'entity' => 'email',
+            'direction' => 'system',
+            'status' => 'failed',
+            'records_processed' => 0,
+            'records_failed' => 1,
+            'message' => "Falha ao enviar e-mail para {$user->email}: {$e->getMessage()}",
+            'context' => ['user_id' => $user->id, 'email' => $user->email],
+            'started_at' => now(),
+            'finished_at' => now(),
+        ]);
     }
 
     public function forgotPassword()
