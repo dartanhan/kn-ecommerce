@@ -11,7 +11,7 @@ use Throwable;
 
 class SyncErpCategoriesCommand extends Command
 {
-    protected $signature = 'erp:sync-categories';
+    protected $signature = 'erp:sync-categories {--source=manual : Origem da execução (manual ou cron)}';
 
     protected $description = 'Sincroniza categorias do KN ERP e atualiza os mapeamentos de vitrine.';
 
@@ -55,6 +55,7 @@ class SyncErpCategoriesCommand extends Command
                 'records_processed' => $processed,
                 'records_failed' => 0,
                 'message' => "Sincronizadas {$processed} categorias do ERP.",
+                'context' => ['source' => (string) $this->option('source')],
                 'started_at' => $startedAt,
                 'finished_at' => now(),
             ]);
@@ -69,6 +70,7 @@ class SyncErpCategoriesCommand extends Command
                 'records_processed' => $processed,
                 'records_failed' => 1,
                 'message' => $e->getMessage(),
+                'context' => ['source' => (string) $this->option('source')],
                 'started_at' => $startedAt,
                 'finished_at' => now(),
             ]);

@@ -17,7 +17,7 @@ use Throwable;
 
 class SyncErpProductsCommand extends Command
 {
-    protected $signature = 'erp:sync-products {--since= : Data ISO8601 para sincronização incremental}';
+    protected $signature = 'erp:sync-products {--since= : Data ISO8601 para sincronização incremental} {--source=manual : Origem da execução (manual ou cron)}';
 
     protected $description = 'Sincroniza produtos, variações e imagens do KN ERP respeitando lock_image e lock_copy.';
 
@@ -57,6 +57,7 @@ class SyncErpProductsCommand extends Command
                 'records_processed' => $processed,
                 'records_failed' => $failed,
                 'message' => "Produtos sincronizados: {$processed}, falhas: {$failed}.",
+                'context' => ['source' => (string) $this->option('source')],
                 'started_at' => $startedAt,
                 'finished_at' => now(),
             ]);
@@ -71,6 +72,7 @@ class SyncErpProductsCommand extends Command
                 'records_processed' => $processed,
                 'records_failed' => $failed + 1,
                 'message' => $e->getMessage(),
+                'context' => ['source' => (string) $this->option('source')],
                 'started_at' => $startedAt,
                 'finished_at' => now(),
             ]);

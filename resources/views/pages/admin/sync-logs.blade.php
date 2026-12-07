@@ -139,7 +139,13 @@
                                 @endphp
                                 <tr class="hover:bg-[#F7F3EE]/40 transition-colors">
                                     <td class="px-5 py-4 font-semibold text-[#1C1412] whitespace-nowrap">
-                                        {{ $entityLabels[$log->entity] ?? ucfirst($log->entity) }}
+                                        <div>{{ $entityLabels[$log->entity] ?? ucfirst($log->entity) }}</div>
+                                        @php $source = $log->context['source'] ?? null; @endphp
+                                        @if ($source === 'cron')
+                                            <span class="inline-flex mt-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">Automático (Cron)</span>
+                                        @elseif ($source === 'manual')
+                                            <span class="inline-flex mt-1 px-2 py-0.5 rounded bg-[#F7F3EE] text-[#6B5F5A] text-[10px] font-semibold">Manual</span>
+                                        @endif
                                     </td>
                                     <td class="px-5 py-4 text-[#6B5F5A] whitespace-nowrap">
                                         {{ $directionLabels[$log->direction] ?? $log->direction }}
@@ -163,7 +169,7 @@
                                         {{ $log->message ?? '—' }}
                                     </td>
                                     <td class="px-5 py-4 whitespace-nowrap">
-                                        <div class="font-medium text-[#1C1412]">{{ $log->created_at?->format('d/m/Y H:i:s') }}</div>
+                                        <div class="font-medium text-[#1C1412]">{{ $log->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y H:i:s') }}</div>
                                         <div class="text-[11px] text-[#6B5F5A]">{{ $log->created_at?->diffForHumans() }}</div>
                                     </td>
                                 </tr>
