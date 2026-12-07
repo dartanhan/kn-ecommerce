@@ -22,9 +22,7 @@
             </div>
         @endif
 
-        <form action="{{ route('login.store') }}" method="POST"
-              onsubmit="const btn = this.querySelector('[data-submit-btn]'); if (btn) { btn.disabled = true; btn.querySelector('[data-spinner]').classList.remove('hidden'); btn.querySelector('[data-label]').textContent = 'Entrando...'; }"
-              class="space-y-4">
+        <form action="{{ route('login.store') }}" method="POST" novalidate class="space-y-4">
             @csrf
             <div>
                 <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">E-mail Cadastrado</label>
@@ -44,13 +42,9 @@
                 <label for="remember" class="text-xs text-[#6B5F5A] cursor-pointer">Lembrar meus dados</label>
             </div>
 
-            <button type="submit" data-submit-btn
-                    class="w-full py-3 bg-[#7A1F3D] hover:bg-[#5E1730] disabled:opacity-70 disabled:cursor-wait text-white font-semibold text-sm rounded-lg shadow transition-colors flex items-center justify-center gap-2">
-                <svg data-spinner class="hidden animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                </svg>
-                <span data-label>Entrar no E-commerce</span>
+            <button type="submit" data-loading-text="Entrando..."
+                    class="w-full py-3 bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold text-sm rounded-lg shadow transition-colors flex items-center justify-center gap-2">
+                Entrar no E-commerce
             </button>
         </form>
 

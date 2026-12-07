@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\ValidCpfCnpj;
 use App\Services\CartService;
 use App\Services\OrderCheckoutService;
 use Illuminate\Http\RedirectResponse;
@@ -24,8 +25,8 @@ class CheckoutController extends Controller
     {
         $validated = $request->validate([
             'customer_email' => ['required', 'email', 'max:255'],
-            'customer_name' => ['required', 'string', 'max:255'],
-            'customer_document' => ['nullable', 'string', 'max:20'],
+            'customer_name' => ['required', 'string', 'min:5', 'max:255', 'regex:/^\S+(?:\s+\S+)+$/'],
+            'customer_document' => ['required', 'string', 'max:20', new ValidCpfCnpj()],
             'customer_phone' => ['required', 'string', 'max:30'],
             'cep' => ['required', 'string', 'max:12'],
             'rua' => ['required', 'string', 'max:255'],

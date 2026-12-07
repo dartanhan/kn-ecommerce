@@ -7,6 +7,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\AdminCustomerController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OrderController;
 
@@ -54,6 +55,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/minha-conta', [AccountController::class, 'profile'])->name('account.profile');
     Route::put('/minha-conta', [AccountController::class, 'updateProfile'])->name('account.profile.update');
     Route::get('/meus-pedidos', [AccountController::class, 'orders'])->name('account.orders');
+});
+
+Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(function () {
+    Route::get('/clientes', [AdminCustomerController::class, 'index'])->name('customers.index');
+    Route::patch('/clientes/{user}/bloquear', [AdminCustomerController::class, 'toggleBlock'])->name('customers.toggle-block');
+    Route::patch('/clientes/{user}/verificar', [AdminCustomerController::class, 'verifyManually'])->name('customers.verify');
+    Route::delete('/clientes/{user}', [AdminCustomerController::class, 'destroy'])->name('customers.destroy');
 });
 
 // 7. Pedido Concluído e Acompanhamento

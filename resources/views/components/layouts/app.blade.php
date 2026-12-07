@@ -45,5 +45,51 @@
     <x-store.footer />
 
     @livewireScripts
+    <x-store.toast />
+    <x-store.confirm-modal />
+    <script>
+        (function () {
+            const spinnerSvg = '<svg class="animate-spin w-4 h-4 shrink-0 inline-block" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>';
+
+            function applyButtonLoading(btn) {
+                if (!btn || btn.dataset.knLoadingApplied === '1') return;
+                btn.dataset.knLoadingApplied = '1';
+                btn.dataset.knOriginalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.classList.add('opacity-75', 'cursor-wait');
+
+                const text = (btn.textContent || '').trim();
+                const customLabel = btn.dataset.loadingText;
+
+                if (text === '') {
+                    btn.innerHTML = spinnerSvg;
+                    return;
+                }
+
+                const label = customLabel || text;
+                btn.innerHTML = `<span class="inline-flex items-center justify-center gap-2">${spinnerSvg}<span>${label}</span></span>`;
+            }
+
+            document.addEventListener('submit', function (e) {
+                if (e.defaultPrevented) return;
+                const form = e.target;
+                if (!form || form.dataset.noLoading === '1') return;
+
+                const btn = e.submitter || form.querySelector('button[type="submit"]:not([disabled])');
+                applyButtonLoading(btn);
+            });
+
+            window.addEventListener('pageshow', function () {
+                document.querySelectorAll('button[data-kn-loading-applied="1"]').forEach(function (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-75', 'cursor-wait');
+                    if (btn.dataset.knOriginalHtml) {
+                        btn.innerHTML = btn.dataset.knOriginalHtml;
+                    }
+                    delete btn.dataset.knLoadingApplied;
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

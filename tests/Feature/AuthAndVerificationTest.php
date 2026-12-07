@@ -47,13 +47,24 @@ class AuthAndVerificationTest extends TestCase
         $this->put('/minha-conta', [
             'name' => 'Mariana Silveira Atualizada',
             'phone' => '(11) 99999-0000',
+            'document' => '529.982.247-25',
             'address_zip' => '01418-100',
+            'address_street' => 'Alameda Santos',
+            'address_number' => '1200',
+            'address_neighborhood' => 'Cerqueira César',
             'address_city' => 'São Paulo',
             'address_state' => 'SP',
         ])->assertRedirect();
 
         $this->assertSame('Mariana Silveira Atualizada', $user->fresh()->name);
+        $this->assertSame('529.982.247-25', $user->fresh()->document);
         $this->assertSame('01418-100', $user->fresh()->address_zip);
+
+        $this->put('/minha-conta', [
+            'name' => 'Mariana',
+            'phone' => '(11) 99999-0000',
+            'document' => '111.111.111-11',
+        ])->assertSessionHasErrors(['name', 'document']);
     }
 
     public function test_honeypot_blocks_bot_registration(): void
@@ -82,8 +93,8 @@ class AuthAndVerificationTest extends TestCase
         ]);
 
         $this->post('/cadastro', [
-            'name' => 'Teste Recaptcha',
-            'email' => 'teste@kncosmeticos.com.br',
+            'name' => 'Juliana Rocha',
+            'email' => 'juliana.rocha@kncosmeticos.com.br',
             'phone' => '11999999999',
             'password' => 'SenhaForte123!',
             'password_confirmation' => 'SenhaForte123!',

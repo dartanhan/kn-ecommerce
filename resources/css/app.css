@@ -84,3 +84,9 @@ h1, h2, .font-display {
 .kn-card-shadow:hover {
     box-shadow: 0 8px 24px rgba(28, 20, 18, 0.08);
 }
+
+button:not(:disabled),
+[type="submit"]:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+}

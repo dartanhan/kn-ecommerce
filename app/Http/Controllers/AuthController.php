@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\ValidCustomerEmail;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -45,6 +48,15 @@ class AuthController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
+        if ($request->user()->is_blocked) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withInput($request->only('email'))
+                ->with('error', 'Sua conta foi suspensa. Entre em contato com o suporte da loja.');
+        }
+
         if (! $request->user()->hasVerifiedEmail()) {
             return redirect()->route('verification.notice');
         }
@@ -59,26 +71,30 @@ class AuthController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        // Honeypot anti-bot: humanos não preenchem este campo oculto
-        if ($request->filled('website')) {
+        // Honeypot + tempo mínimo anti-bot
+        if ($request->filled('website') || ! $this->passedHumanTimingCheck($request)) {
             return back()->withInput($request->except('password', 'password_confirmation'))
                 ->with('error', 'Não foi possível validar o envio do formulário.');
         }
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'max:30'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'name' => ['required', 'string', 'min:3', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email', new ValidCustomerEmail()],
+            'phone' => ['required', 'string', 'min:10', 'max:30'],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
         ], [
             'name.required' => 'Informe seu nome completo.',
+            'name.min' => 'Informe seu nome completo.',
             'email.required' => 'Informe seu e-mail.',
             'email.email' => 'Informe um endereço de e-mail válido.',
             'email.unique' => 'Este e-mail já está cadastrado. Tente acessar sua conta ou recuperar a senha.',
             'phone.required' => 'Informe seu telefone ou WhatsApp.',
+            'phone.min' => 'Informe um telefone válido com DDD.',
             'password.required' => 'Informe uma senha.',
             'password.confirmed' => 'A confirmação de senha não confere.',
             'password.min' => 'A senha deve ter no mínimo 8 caracteres.',
+            'password.letters' => 'A senha deve conter pelo menos uma letra.',
+            'password.numbers' => 'A senha deve conter pelo menos um número.',
         ]);
 
         if (! $this->verifyRecaptcha($request)) {
@@ -87,13 +103,20 @@ class AuthController extends Controller
         }
 
         $user = User::create([
-            'name' => $validated['name'],
+            'name' => trim(strip_tags($validated['name'])),
             'email' => Str::lower($validated['email']),
-            'phone' => $validated['phone'],
+            'phone' => trim(strip_tags($validated['phone'])),
             'password' => $validated['password'],
         ]);
 
-        event(new Registered($user));
+        try {
+            event(new Registered($user));
+        } catch (\Throwable $e) {
+            Log::warning('Falha ao enviar e-mail de verificação no cadastro.', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -138,6 +161,21 @@ class AuthController extends Controller
 
         return redirect()->route('home')
             ->with('success', 'E-mail confirmado com sucesso! Bem-vinda à KN Cosméticos.');
+    }
+
+    private function passedHumanTimingCheck(Request $request): bool
+    {
+        $token = (string) $request->input('form_rendered_at', '');
+        if ($token === '') {
+            return true;
+        }
+
+        try {
+            $renderedAt = (int) Crypt::decryptString($token);
+            return (now()->timestamp - $renderedAt) >= 2;
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     public function resendVerification(Request $request): RedirectResponse

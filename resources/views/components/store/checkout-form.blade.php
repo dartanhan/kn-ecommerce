@@ -1,14 +1,33 @@
-<form method="POST" action="{{ route('checkout.store') }}"
+<form method="POST" action="{{ route('checkout.store') }}" novalidate
      x-data="{ 
         step: 1, 
         cepLoading: false, 
         cepFilled: true,
         paymentMethod: '{{ old('payment_method', 'pix') }}',
-        cep: '{{ old('cep', '01418-100') }}',
-        rua: '{{ old('rua', 'Alameda Santos') }}',
-        bairro: '{{ old('bairro', 'Cerqueira César') }}',
-        cidade: '{{ old('cidade', 'São Paulo') }}',
-        uf: '{{ old('uf', 'SP') }}'
+        cep: '{{ old('cep', auth()->user()?->address_zip ?? '01418-100') }}',
+        rua: '{{ old('rua', auth()->user()?->address_street ?? 'Alameda Santos') }}',
+        bairro: '{{ old('bairro', auth()->user()?->address_neighborhood ?? 'Cerqueira César') }}',
+        cidade: '{{ old('cidade', auth()->user()?->address_city ?? 'São Paulo') }}',
+        uf: '{{ old('uf', auth()->user()?->address_state ?? 'SP') }}',
+        async lookupCep() {
+            const digits = (this.cep || '').replace(/\D/g, '').slice(0, 8);
+            this.cep = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits;
+            if (digits.length !== 8) return;
+            this.cepLoading = true;
+            try {
+                const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+                const data = await res.json();
+                if (!data.erro) {
+                    this.rua = data.logradouro || '';
+                    this.bairro = data.bairro || '';
+                    this.cidade = data.localidade || '';
+                    this.uf = data.uf || '';
+                    this.cepFilled = true;
+                }
+            } finally {
+                this.cepLoading = false;
+            }
+        }
      }" 
      class="space-y-8">
     @csrf
@@ -66,19 +85,19 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">E-mail para envio de nota e rastreio *</label>
-                    <input type="email" name="customer_email" required value="{{ old('customer_email', 'mariana.silveira@exemplo.com.br') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="email" name="customer_email" required value="{{ old('customer_email', auth()->user()?->email ?? 'mariana.silveira@exemplo.com.br') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Nome Completo *</label>
-                    <input type="text" name="customer_name" required value="{{ old('customer_name', 'Mariana Silveira') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Nome e Sobrenome *</label>
+                    <input type="text" name="customer_name" required value="{{ old('customer_name', auth()->user()?->name ?? 'Mariana Silveira') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">CPF *</label>
-                    <input type="text" name="customer_document" value="{{ old('customer_document', '382.910.448-21') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">CPF / CNPJ *</label>
+                    <input type="text" name="customer_document" required value="{{ old('customer_document', auth()->user()?->document ?? '382.910.448-21') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Telefone / WhatsApp *</label>
-                    <input type="tel" name="customer_phone" required value="{{ old('customer_phone', '(11) 98765-4321') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="tel" name="customer_phone" required value="{{ old('customer_phone', auth()->user()?->phone ?? '(11) 98765-4321') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
             </div>
         </div>
@@ -94,8 +113,8 @@
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">CEP *</label>
                     <div class="relative">
-                        <input type="text" name="cep" required x-model="cep" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
-                        <span class="absolute inset-y-0 right-3 flex items-center text-xs text-[#2F6B4F] font-bold">✓</span>
+                        <input type="text" name="cep" required maxlength="9" x-model="cep" @input="lookupCep()" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                        <span x-show="!cepLoading && cepFilled" class="absolute inset-y-0 right-3 flex items-center text-xs text-[#2F6B4F] font-bold">✓</span>
                     </div>
                 </div>
                 <div class="sm:col-span-2">

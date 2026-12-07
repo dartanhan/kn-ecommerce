@@ -63,7 +63,7 @@ class CheckoutErpIntegrationTest extends TestCase
         return [
             'customer_email' => 'cliente@teste.com.br',
             'customer_name' => 'Cliente Teste',
-            'customer_document' => '123.456.789-00',
+            'customer_document' => '529.982.247-25',
             'customer_phone' => '11999999999',
             'cep' => '01418-100',
             'rua' => 'Alameda Santos',

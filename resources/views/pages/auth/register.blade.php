@@ -23,10 +23,9 @@
             </div>
         @endif
 
-        <form action="{{ route('register.store') }}" method="POST"
-              onsubmit="const btn = this.querySelector('[data-submit-btn]'); if (btn) { btn.disabled = true; btn.querySelector('[data-spinner]').classList.remove('hidden'); btn.querySelector('[data-label]').textContent = 'Criando conta...'; }"
-              class="space-y-4">
+        <form action="{{ route('register.store') }}" method="POST" novalidate class="space-y-4">
             @csrf
+            <input type="hidden" name="form_rendered_at" value="{{ \Illuminate\Support\Facades\Crypt::encryptString((string) now()->timestamp) }}">
 
             <!-- Honeypot anti-bot -->
             <div class="hidden" aria-hidden="true">
@@ -67,13 +66,9 @@
                 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
             @endif
 
-            <button type="submit" data-submit-btn
-                    class="w-full py-3 bg-[#7A1F3D] hover:bg-[#5E1730] disabled:opacity-70 disabled:cursor-wait text-white font-semibold text-sm rounded-lg shadow transition-colors mt-2 flex items-center justify-center gap-2">
-                <svg data-spinner class="hidden animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                </svg>
-                <span data-label>Concluir Cadastro</span>
+            <button type="submit" data-loading-text="Criando conta..."
+                    class="w-full py-3 bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold text-sm rounded-lg shadow transition-colors mt-2 flex items-center justify-center gap-2">
+                Concluir Cadastro
             </button>
         </form>
 

@@ -6,6 +6,7 @@ use App\Notifications\VerifyEmailPtBr;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -31,6 +32,9 @@ class User extends Authenticatable implements MustVerifyEmail
         'address_neighborhood',
         'address_city',
         'address_state',
+        'is_admin',
+        'is_blocked',
+        'blocked_at',
         'password',
     ];
 
@@ -53,8 +57,16 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'is_admin' => 'boolean',
+            'is_blocked' => 'boolean',
+            'blocked_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
     }
 
     public function sendEmailVerificationNotification(): void
