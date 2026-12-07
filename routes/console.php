@@ -8,6 +8,23 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('erp:sync-stock')->everyFiveMinutes()->withoutOverlapping();
-Schedule::command('erp:sync-products')->hourly()->withoutOverlapping();
-Schedule::command('erp:sync-categories')->daily()->withoutOverlapping();
+// Horário comercial: segunda (1) a sábado (6), das 09:00 às 19:00 (Brasília)
+Schedule::command('erp:sync-stock')
+    ->everyFiveMinutes()
+    ->timezone('America/Sao_Paulo')
+    ->days([1, 2, 3, 4, 5, 6])
+    ->between('09:00', '19:00')
+    ->withoutOverlapping();
+
+Schedule::command('erp:sync-products')
+    ->hourly()
+    ->timezone('America/Sao_Paulo')
+    ->days([1, 2, 3, 4, 5, 6])
+    ->between('09:00', '19:00')
+    ->withoutOverlapping();
+
+Schedule::command('erp:sync-categories')
+    ->dailyAt('09:00')
+    ->timezone('America/Sao_Paulo')
+    ->days([1, 2, 3, 4, 5, 6])
+    ->withoutOverlapping();
