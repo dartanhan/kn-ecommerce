@@ -8,6 +8,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\AdminCustomerController;
+use App\Http\Controllers\Admin\AdminSyncLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OrderController;
 
@@ -62,6 +63,9 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
     Route::patch('/clientes/{user}/bloquear', [AdminCustomerController::class, 'toggleBlock'])->name('customers.toggle-block');
     Route::patch('/clientes/{user}/verificar', [AdminCustomerController::class, 'verifyManually'])->name('customers.verify');
     Route::delete('/clientes/{user}', [AdminCustomerController::class, 'destroy'])->name('customers.destroy');
+
+    Route::get('/sincronizacoes', [AdminSyncLogController::class, 'index'])->name('sync-logs.index');
+    Route::post('/sincronizacoes/executar', [AdminSyncLogController::class, 'run'])->name('sync-logs.run');
 });
 
 // 7. Pedido Concluído e Acompanhamento

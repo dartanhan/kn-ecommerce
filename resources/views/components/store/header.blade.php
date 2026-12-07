@@ -100,6 +100,9 @@
                                 <a href="{{ route('admin.customers.index') }}" class="block px-4 py-2 text-xs font-semibold text-[#7A1F3D] hover:bg-[#F7F3EE]">
                                     Clientes Cadastrados (Admin)
                                 </a>
+                                <a href="{{ route('admin.sync-logs.index') }}" class="block px-4 py-2 text-xs font-semibold text-[#7A1F3D] hover:bg-[#F7F3EE]">
+                                    Sincronizações ERP (Admin)
+                                </a>
                             @endif
                             <form method="POST" action="{{ route('logout') }}" class="border-t border-[#F7F3EE] mt-1 pt-1">
                                 @csrf
