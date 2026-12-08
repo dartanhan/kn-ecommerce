@@ -40,40 +40,6 @@
                 </div>
             </div>
 
-            <!-- Disponibilidade -->
-            <div class="pt-4 border-t border-[#F7F3EE]">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-[#B0894D] mb-3">Disponibilidade</h4>
-                <div class="space-y-2 text-sm">
-                    <label class="flex items-center gap-2 text-[#6B5F5A] hover:text-[#1C1412] cursor-pointer">
-                        <input type="radio" 
-                               name="disponibilidade" 
-                               value="" 
-                               {{ empty($filters['availability']) ? 'checked' : '' }}
-                               onchange="this.form.submit()"
-                               class="text-[#7A1F3D] focus:ring-[#7A1F3D]">
-                        <span>Todos os itens</span>
-                    </label>
-                    <label class="flex items-center gap-2 text-[#6B5F5A] hover:text-[#1C1412] cursor-pointer">
-                        <input type="radio" 
-                               name="disponibilidade" 
-                               value="in_stock" 
-                               {{ ($filters['availability'] ?? '') === 'in_stock' ? 'checked' : '' }}
-                               onchange="this.form.submit()"
-                               class="text-[#7A1F3D] focus:ring-[#7A1F3D]">
-                        <span>Prontos para envio</span>
-                    </label>
-                    <label class="flex items-center gap-2 text-[#6B5F5A] hover:text-[#1C1412] cursor-pointer">
-                        <input type="radio" 
-                               name="disponibilidade" 
-                               value="out_of_stock" 
-                               {{ ($filters['availability'] ?? '') === 'out_of_stock' ? 'checked' : '' }}
-                               onchange="this.form.submit()"
-                               class="text-[#7A1F3D] focus:ring-[#7A1F3D]">
-                        <span>Esgotados</span>
-                    </label>
-                </div>
-            </div>
-
             <!-- Faixa de Preço -->
             <div class="pt-4 border-t border-[#F7F3EE]">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-[#B0894D] mb-3">Faixa de Preço (R$)</h4>

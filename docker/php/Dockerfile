@@ -11,6 +11,9 @@ RUN apt-get update && apt-get install -y \
     libxml2-dev \
     libzip-dev \
     libsqlite3-dev \
+    libjpeg-dev \
+    libwebp-dev \
+    libfreetype6-dev \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -20,8 +23,10 @@ RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Instalar extensoes PHP
-RUN docker-php-ext-install \
+# Instalar extensoes PHP (gd: aprimoramento automatico das fotos do ERP)
+RUN docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
+    && docker-php-ext-install -j"$(nproc)" gd \
+    && docker-php-ext-install \
     pdo \
     pdo_sqlite \
     mbstring \

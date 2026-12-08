@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\ProductImage;
+use App\Services\ProductImageEnhancer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
@@ -46,6 +47,14 @@ class DownloadErpProductImageJob implements ShouldQueue
         }
 
         $extension = $this->resolveExtension($image->source_url, (string) $response->header('Content-Type'));
+
+        // Aprimora a foto (recorte, centralização, brilho/nitidez); cai para o original se não for possível.
+        $enhanced = ProductImageEnhancer::enhance($body);
+        if ($enhanced !== null) {
+            $body = $enhanced['body'];
+            $extension = $enhanced['extension'];
+        }
+
         $relativePath = "products/{$image->product_id}/{$checksum}.{$extension}";
 
         Storage::disk('public')->put($relativePath, $body);

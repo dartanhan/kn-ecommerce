@@ -1,7 +1,7 @@
 @props(['variants' => []])
 
 @if(!empty($variants))
-    <div x-data="{ selectedVariantId: {{ $variants[0]['id'] ?? 'null' }} }" class="space-y-3">
+    <div x-data="{ selectedVariantId: {{ collect($variants)->firstWhere('available', true)['id'] ?? ($variants[0]['id'] ?? 'null') }} }" class="space-y-3">
         <div class="flex items-center justify-between text-xs">
             <span class="font-bold uppercase tracking-wider text-[#B0894D]">Selecione a Variação</span>
             <span class="text-[#6B5F5A]">

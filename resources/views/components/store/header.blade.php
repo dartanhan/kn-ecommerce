@@ -185,7 +185,7 @@
                         <span>Todos os Produtos</span>
                         <span class="text-xs text-[#B0894D] font-normal">Ver tudo &rarr;</span>
                     </a>
-                    @foreach(\App\Services\MockCatalogService::getCategories() as $cat)
+                    @foreach(\App\Services\CatalogService::getCategories() as $cat)
                         <a href="{{ route('category.show', $cat['slug']) }}" 
                            class="flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-md hover:bg-[#F7F3EE] text-[#1C1412]">
                             <span>{{ $cat['name'] }}</span>

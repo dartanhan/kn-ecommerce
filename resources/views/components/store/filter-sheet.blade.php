@@ -57,21 +57,6 @@
                     </div>
                 </div>
 
-                <!-- Disponibilidade -->
-                <div>
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-[#B0894D] mb-3">Disponibilidade</h4>
-                    <div class="space-y-2">
-                        <label class="flex items-center gap-2 text-sm text-[#1C1412]">
-                            <input type="radio" name="disponibilidade" value="" {{ empty($filters['availability']) ? 'checked' : '' }} class="text-[#7A1F3D]">
-                            <span>Todos</span>
-                        </label>
-                        <label class="flex items-center gap-2 text-sm text-[#1C1412]">
-                            <input type="radio" name="disponibilidade" value="in_stock" {{ ($filters['availability'] ?? '') === 'in_stock' ? 'checked' : '' }} class="text-[#7A1F3D]">
-                            <span>Prontos para envio</span>
-                        </label>
-                    </div>
-                </div>
-
                 <!-- Submit Button -->
                 <div class="pt-4 border-t border-[#E6DED6]">
                     <button type="submit" class="w-full py-3 bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold rounded-lg text-sm transition-colors shadow">

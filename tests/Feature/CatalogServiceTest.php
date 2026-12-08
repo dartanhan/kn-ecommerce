@@ -13,6 +13,13 @@ class CatalogServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Estes testes usam o seeder de demonstração (sem vínculo com o ERP).
+        config(['catalog.erp_only' => false]);
+    }
+
     public function test_catalog_seeder_preserves_curated_categories_and_locks(): void
     {
         $this->seed(CatalogSeeder::class);
@@ -44,7 +51,7 @@ class CatalogServiceTest extends TestCase
 
         $formatted = CatalogService::getProductById($noImageProduct->id);
         $this->assertNotNull($formatted);
-        $this->assertSame($category->image, $formatted['image']);
+        $this->assertSame(config('catalog.placeholder_image'), $formatted['image']);
 
         $search = CatalogService::getProducts(['query' => 'Lixadeira']);
         $this->assertCount(1, $search);

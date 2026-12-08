@@ -61,8 +61,9 @@
                 <form method="POST" action="{{ route('cart.add') }}" class="pt-2 space-y-3">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product['id'] }}">
-                    @if(!empty($product['variants'][0]['id']))
-                        <input type="hidden" name="variant_id" value="{{ $product['variants'][0]['id'] }}">
+                    @php $defaultVariant = collect($product['variants'])->firstWhere('available', true) ?? ($product['variants'][0] ?? null); @endphp
+                    @if(!empty($defaultVariant['id']))
+                        <input type="hidden" name="variant_id" value="{{ $defaultVariant['id'] }}">
                     @endif
                     <div class="flex items-center gap-4">
                         <div>

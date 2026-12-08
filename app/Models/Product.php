@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +45,20 @@ class Product extends Model
             'lock_copy' => 'boolean',
             'erp_updated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Regra única da vitrine: somente produtos ativos e com estoque, vindos do ERP.
+     */
+    public function scopeStorefront(Builder $query): Builder
+    {
+        $query->where('is_active', true)->where('stock', '>', 0);
+
+        if (config('catalog.erp_only')) {
+            $query->whereNotNull('erp_produto_id');
+        }
+
+        return $query;
     }
 
     public function category(): BelongsTo

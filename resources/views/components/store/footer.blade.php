@@ -32,7 +32,7 @@
             <div class="space-y-3">
                 <h4 class="font-display font-semibold text-base text-[#1C1412]">Categorias</h4>
                 <ul class="space-y-2 text-xs sm:text-sm">
-                    @foreach(\App\Services\MockCatalogService::getCategories() as $cat)
+                    @foreach(\App\Services\CatalogService::getCategories() as $cat)
                         <li>
                             <a href="{{ route('category.show', $cat['slug']) }}" class="hover:text-[#7A1F3D] transition-colors">
                                 {{ $cat['name'] }}

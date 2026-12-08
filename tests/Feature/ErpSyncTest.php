@@ -72,7 +72,8 @@ class ErpSyncTest extends TestCase
         $this->assertSame(33, $lockedProduct->stock);
 
         $this->artisan('erp:sync-stock')->assertSuccessful();
-        $this->assertSame(47, $lockedProduct->fresh()->stock);
+        // variações de demonstração que não existem no ERP são desativadas: só vale o estoque do ERP
+        $this->assertSame(27, $lockedProduct->fresh()->stock);
         $this->assertSame(27, ProductVariant::where('sku', 'ESM-RGE-02-BX')->firstOrFail()->stock);
     }
 }

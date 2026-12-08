@@ -11,12 +11,11 @@ class ProductController extends Controller
     {
         // Extrai o ID do início (ex: 1-gel-construtor-autonivelante...)
         preg_match('/^(\d+)/', $slugWithId, $matches);
-        $id = isset($matches[1]) ? (int)$matches[1] : 1;
+        $id = isset($matches[1]) ? (int) $matches[1] : 0;
 
+        // Produto inativo, sem estoque ou inexistente não pode ser exibido (nunca cair em outro produto).
         $product = CatalogService::getProductById($id);
-        if (!$product) {
-            $product = CatalogService::getProductById(1);
-        }
+        abort_if(! $product, 404);
 
         $relatedProducts = CatalogService::getRelatedProducts($product['id'], $product['category_slug'], 4);
 

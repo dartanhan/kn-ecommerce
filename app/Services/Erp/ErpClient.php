@@ -33,6 +33,8 @@ class ErpClient
         $query = [
             'page' => max(1, $page),
             'per_page' => min(max(1, $perPage), 100),
+            // Necessário para o site desativar produtos que foram inativados no ERP.
+            'include_inactive' => 1,
         ];
 
         if ($updatedSince !== null && $updatedSince !== '') {

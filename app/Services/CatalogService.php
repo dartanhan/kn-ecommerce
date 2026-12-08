@@ -7,19 +7,28 @@ use App\Models\Product;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Catálogo da vitrine. O ERP é a fonte da verdade: só entram produtos ativos e com estoque
+ * (ver Product::scopeStorefront), com categoria, preço, imagens e quantidades vindos do ERP.
+ */
 class CatalogService
 {
-    private const DEFAULT_IMAGE = '/images/products/builder-gel.jpg';
+    private static function placeholder(): string
+    {
+        return (string) config('catalog.placeholder_image');
+    }
 
     public static function getCategories(): array
     {
         return Category::query()
             ->where('is_active', true)
-            ->withCount(['products' => fn (Builder $q) => $q->where('is_active', true)->where('stock', '>', 0)])
+            ->withCount(['products' => fn (Builder $q) => $q->storefront()])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get()
+            ->filter(fn (Category $category) => $category->products_count > 0)
             ->map(fn (Category $category) => self::formatCategory($category))
+            ->values()
             ->all();
     }
 
@@ -28,7 +37,7 @@ class CatalogService
         $category = Category::query()
             ->where('slug', $slug)
             ->where('is_active', true)
-            ->withCount(['products' => fn (Builder $q) => $q->where('is_active', true)->where('stock', '>', 0)])
+            ->withCount(['products' => fn (Builder $q) => $q->storefront()])
             ->first();
 
         return $category ? self::formatCategory($category) : null;
@@ -53,19 +62,12 @@ class CatalogService
     private static function buildProductsQuery(array $filters = []): Builder
     {
         $query = Product::query()
-            ->where('is_active', true)
+            ->storefront()
             ->with(['category', 'variants', 'images']);
 
         if (! empty($filters['category'])) {
             $categorySlug = (string) $filters['category'];
             $query->whereHas('category', fn (Builder $q) => $q->where('slug', $categorySlug));
-        }
-
-        if (($filters['availability'] ?? null) === 'out_of_stock') {
-            $query->where('stock', '<=', 0);
-        } else {
-            // Por padrão, exibe na vitrine apenas produtos com estoque disponível
-            $query->where('stock', '>', 0);
         }
 
         if (! empty($filters['query'])) {
@@ -75,6 +77,7 @@ class CatalogService
             $query->where(function (Builder $q) use ($like) {
                 $q->whereRaw('LOWER(name) LIKE ?', [$like])
                     ->orWhereRaw('LOWER(sku) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(subcategory) LIKE ?', [$like])
                     ->orWhereHas('category', fn (Builder $cq) => $cq->whereRaw('LOWER(name) LIKE ?', [$like]));
             });
         }
@@ -92,7 +95,7 @@ class CatalogService
             'price_asc' => $query->orderBy('price'),
             'price_desc' => $query->orderByDesc('price'),
             'newest' => $query->orderByDesc('is_new')->orderByDesc('id'),
-            default => $query->orderByDesc('featured')->orderBy('id'),
+            default => $query->orderByDesc('featured')->orderBy('name'),
         };
 
         return $query;
@@ -101,7 +104,7 @@ class CatalogService
     public static function getProductById(int $id): ?array
     {
         $product = Product::query()
-            ->where('is_active', true)
+            ->storefront()
             ->with(['category', 'variants', 'images'])
             ->find($id);
 
@@ -110,36 +113,53 @@ class CatalogService
 
     public static function getFeaturedProducts(int $limit = 4): array
     {
-        return Product::query()
-            ->where('is_active', true)
+        $products = Product::query()
+            ->storefront()
             ->where('featured', true)
-            ->where('stock', '>', 0)
             ->with(['category', 'variants', 'images'])
             ->orderBy('id')
             ->limit($limit)
-            ->get()
-            ->map(fn (Product $product) => self::formatProduct($product))
-            ->all();
+            ->get();
+
+        // Sem destaques marcados, mostra os primeiros produtos disponíveis do ERP.
+        if ($products->isEmpty()) {
+            $products = Product::query()
+                ->storefront()
+                ->with(['category', 'variants', 'images'])
+                ->orderBy('name')
+                ->limit($limit)
+                ->get();
+        }
+
+        return $products->map(fn (Product $product) => self::formatProduct($product))->all();
     }
 
     public static function getNewArrivals(int $limit = 4): array
     {
-        return Product::query()
-            ->where('is_active', true)
+        $products = Product::query()
+            ->storefront()
             ->where('is_new', true)
-            ->where('stock', '>', 0)
             ->with(['category', 'variants', 'images'])
-            ->orderBy('id')
+            ->orderByDesc('id')
             ->limit($limit)
-            ->get()
-            ->map(fn (Product $product) => self::formatProduct($product))
-            ->all();
+            ->get();
+
+        if ($products->isEmpty()) {
+            $products = Product::query()
+                ->storefront()
+                ->with(['category', 'variants', 'images'])
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get();
+        }
+
+        return $products->map(fn (Product $product) => self::formatProduct($product))->all();
     }
 
     public static function getRelatedProducts(int $currentId, string $categorySlug, int $limit = 4): array
     {
         $sameCategory = Product::query()
-            ->where('is_active', true)
+            ->storefront()
             ->where('id', '!=', $currentId)
             ->whereHas('category', fn (Builder $q) => $q->where('slug', $categorySlug))
             ->with(['category', 'variants', 'images'])
@@ -148,23 +168,20 @@ class CatalogService
             ->get();
 
         if ($sameCategory->count() < $limit) {
-            $remaining = $limit - $sameCategory->count();
             $excludeIds = $sameCategory->pluck('id')->push($currentId)->all();
 
             $others = Product::query()
-                ->where('is_active', true)
+                ->storefront()
                 ->whereNotIn('id', $excludeIds)
                 ->with(['category', 'variants', 'images'])
                 ->orderBy('id')
-                ->limit($remaining)
+                ->limit($limit - $sameCategory->count())
                 ->get();
 
             $sameCategory = $sameCategory->concat($others);
         }
 
-        return $sameCategory
-            ->map(fn (Product $product) => self::formatProduct($product))
-            ->all();
+        return $sameCategory->map(fn (Product $product) => self::formatProduct($product))->all();
     }
 
     public static function getMockCart(): array
@@ -179,6 +196,20 @@ class CatalogService
 
     private static function formatCategory(Category $category): array
     {
+        // Capa da categoria = foto real de um produto disponível dela (ERP), nunca foto de outra linha.
+        $cover = Product::query()
+            ->storefront()
+            ->where('category_id', $category->id)
+            ->with('images')
+            ->orderByDesc('featured')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Product $p) => self::galleryOf($p)[0] ?? null)
+            ->filter()
+            ->first();
+
+        $fallback = config('catalog.erp_only') ? self::placeholder() : ($category->image ?? self::placeholder());
+
         return [
             'id' => $category->id,
             'slug' => $category->slug,
@@ -187,15 +218,37 @@ class CatalogService
             'description' => $category->description ?? '',
             'product_count' => (int) ($category->products_count ?? 0),
             'featured' => (bool) $category->featured,
-            'image' => $category->image ?? self::DEFAULT_IMAGE,
+            'image' => $cover ?? $fallback,
         ];
+    }
+
+    /** Somente imagens já armazenadas localmente (URL do ERP pode ser interna/inacessível ao navegador). */
+    private static function galleryOf(Product $product): array
+    {
+        return $product->images
+            ->pluck('path')
+            ->filter(fn ($path) => is_string($path) && $path !== '' && ! preg_match('#^https?://#i', $path))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /** Menor preço entre as variações ativas com estoque (preço de entrada "a partir de"). */
+    private static function resolvePrice(Product $product): float
+    {
+        $available = $product->variants->filter(fn ($v) => $v->is_active && $v->stock > 0 && $v->price > 0);
+
+        if ($available->isNotEmpty()) {
+            return (float) $available->min('price');
+        }
+
+        return (float) $product->price;
     }
 
     private static function formatProduct(Product $product): array
     {
-        $gallery = $product->images->pluck('path')->filter()->values()->all();
-        $fallbackImage = $product->category?->image ?? self::DEFAULT_IMAGE;
-        $primaryImage = $gallery[0] ?? $fallbackImage;
+        $gallery = self::galleryOf($product);
+        $primaryImage = $gallery[0] ?? self::placeholder();
 
         if (empty($gallery)) {
             $gallery = [$primaryImage];
@@ -208,20 +261,23 @@ class CatalogService
             'category_slug' => $product->category?->slug ?? '',
             'category_name' => $product->category?->name ?? 'Catálogo',
             'subcategory' => $product->subcategory ?? '',
-            'price' => (float) $product->price,
+            'price' => self::resolvePrice($product),
             'stock' => (int) $product->stock,
             'sku' => $product->sku,
             'image' => $primaryImage,
             'gallery' => $gallery,
             'description' => $product->description ?? '',
-            'specifications' => $product->specifications ?? [],
-            'variants' => $product->variants->map(fn ($v) => [
-                'id' => $v->id,
-                'name' => $v->name,
-                'sku' => $v->sku,
-                'stock' => (int) $v->stock,
-                'available' => (bool) ($v->is_active && $v->stock > 0),
-            ])->values()->all(),
+            // Especificações só existem se cadastradas no ERP; nada é inventado pela vitrine.
+            'specifications' => $product->specifications ?: [],
+            'variants' => $product->variants
+                ->where('is_active', true)
+                ->map(fn ($v) => [
+                    'id' => $v->id,
+                    'name' => $v->name,
+                    'sku' => $v->sku,
+                    'stock' => (int) $v->stock,
+                    'available' => (bool) ($v->is_active && $v->stock > 0),
+                ])->values()->all(),
             'featured' => (bool) $product->featured,
             'is_new' => (bool) $product->is_new,
         ];
