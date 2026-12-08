@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /**
  * Catálogo da vitrine. O ERP é a fonte da verdade: só entram produtos ativos e com estoque
@@ -23,11 +24,11 @@ class CatalogService
         return Category::query()
             ->where('is_active', true)
             ->withCount(['products' => fn (Builder $q) => $q->storefront()])
-            ->orderBy('sort_order')
             ->orderBy('name')
             ->get()
             ->filter(fn (Category $category) => $category->products_count > 0)
             ->map(fn (Category $category) => self::formatCategory($category))
+            ->sortBy(fn (array $category) => Str::ascii(mb_strtolower($category['name'])))
             ->values()
             ->all();
     }

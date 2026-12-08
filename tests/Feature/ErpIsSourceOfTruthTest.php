@@ -195,4 +195,18 @@ class ErpIsSourceOfTruthTest extends TestCase
         $this->assertFalse($product->is_active);
         $this->get('/produtos')->assertDontSee('CABINE TESTE 1');
     }
+
+    public function test_categories_are_sorted_alphabetically(): void
+    {
+        $this->fakeErp([
+            $this->erpProduct(1, ['categoria' => ['id' => 1, 'nome' => 'Sobrancelhas', 'slug' => 'sobrancelhas']]),
+            $this->erpProduct(2, ['categoria' => ['id' => 2, 'nome' => 'Acessórios', 'slug' => 'acessorios']]),
+            $this->erpProduct(3, ['categoria' => ['id' => 3, 'nome' => 'Boca', 'slug' => 'boca']]),
+        ]);
+
+        $this->artisan('erp:sync-products')->assertSuccessful();
+
+        $names = array_column(\App\Services\CatalogService::getCategories(), 'name');
+        $this->assertSame(['Acessórios', 'Boca', 'Sobrancelhas'], $names);
+    }
 }
