@@ -81,17 +81,69 @@
                     </a>
                 </form>
 
-                <!-- Shipping Placeholder UX -->
-                <div class="pt-4 border-t border-[#E6DED6]">
+                <!-- Simular Frete & Prazo -->
+                <div class="pt-4 border-t border-[#E6DED6]"
+                     x-data="{
+                        cep: '',
+                        loading: false,
+                        error: '',
+                        result: null,
+                        formatCep() {
+                            const d = (this.cep || '').replace(/\D/g, '').slice(0, 8);
+                            this.cep = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+                        },
+                        async calcular() {
+                            const digits = (this.cep || '').replace(/\D/g, '');
+                            this.error = '';
+                            this.result = null;
+                            if (digits.length !== 8) {
+                                this.error = 'Informe um CEP válido com 8 dígitos.';
+                                return;
+                            }
+                            this.loading = true;
+                            try {
+                                const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+                                const data = await res.json();
+                                if (!res.ok || data.erro) {
+                                    this.error = 'CEP não encontrado. Verifique os números digitados.';
+                                } else {
+                                    this.result = {
+                                        destino: [data.logradouro, data.bairro, `${data.localidade}/${data.uf}`].filter(Boolean).join(' - '),
+                                        prazo: data.uf === 'RJ' ? '1 a 2 dias úteis' : '2 a 5 dias úteis',
+                                        valor: 'R$ 18,50'
+                                    };
+                                }
+                            } catch (e) {
+                                this.error = 'Não foi possível consultar o CEP agora. Tente novamente.';
+                            } finally {
+                                this.loading = false;
+                            }
+                        }
+                     }">
                     <div class="flex items-center justify-between text-xs text-[#6B5F5A] mb-2">
                         <span class="font-bold text-[#1C1412]">Simular Frete & Prazo</span>
                         <span class="text-[#B0894D]">Cálculo definitivo no checkout</span>
                     </div>
-                    <div class="flex gap-2">
-                        <input type="text" placeholder="Digite seu CEP" maxlength="9" class="w-40 bg-white border border-[#E6DED6] rounded px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#7A1F3D]">
-                        <button type="button" class="px-4 py-2 bg-[#F7F3EE] hover:bg-[#EFE8E1] border border-[#E6DED6] text-xs font-semibold text-[#1C1412] rounded transition-colors">
-                            Calcular
+                    <div class="flex gap-2 items-center">
+                        <input type="text" x-model="cep" @input="formatCep()" @keydown.enter.prevent="calcular()"
+                               placeholder="Digite seu CEP" maxlength="9" inputmode="numeric"
+                               class="w-40 bg-white border border-[#E6DED6] rounded px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#7A1F3D]">
+                        <button type="button" @click="calcular()" :disabled="loading"
+                                class="px-4 py-2 bg-[#F7F3EE] hover:bg-[#EFE8E1] border border-[#E6DED6] text-xs font-semibold text-[#1C1412] rounded transition-colors inline-flex items-center gap-1.5 disabled:opacity-60">
+                            <svg x-show="loading" style="display: none;" class="animate-spin h-3.5 w-3.5 text-[#7A1F3D]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            <span x-text="loading ? 'Calculando...' : 'Calcular'">Calcular</span>
                         </button>
+                    </div>
+                    <p x-show="error" x-text="error" style="display: none;" class="mt-2 text-xs text-[#A33B3B] font-medium"></p>
+                    <div x-show="result" style="display: none;" class="mt-3 p-3 rounded-lg bg-[#F7F3EE] border border-[#E6DED6] text-xs space-y-1">
+                        <div class="text-[#6B5F5A]" x-text="result?.destino"></div>
+                        <div class="flex items-center justify-between font-semibold text-[#1C1412] pt-1 border-t border-[#E6DED6]">
+                            <span>Sedex Expresso (<span x-text="result?.prazo"></span>)</span>
+                            <span class="text-[#7A1F3D]" x-text="result?.valor"></span>
+                        </div>
                     </div>
                 </div>
 
