@@ -102,15 +102,14 @@
                             }
                             this.loading = true;
                             try {
-                                const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+                                const res = await fetch(`{{ route('shipping.simulate') }}?cep=${encodeURIComponent(digits)}`);
                                 const data = await res.json();
-                                if (!res.ok || data.erro) {
-                                    this.error = 'CEP não encontrado. Verifique os números digitados.';
+                                if (!res.ok) {
+                                    this.error = data.message || 'CEP não encontrado. Verifique os números digitados.';
                                 } else {
                                     this.result = {
-                                        destino: [data.logradouro, data.bairro, `${data.localidade}/${data.uf}`].filter(Boolean).join(' - '),
-                                        prazo: data.uf === 'RJ' ? '1 a 2 dias úteis' : '2 a 5 dias úteis',
-                                        valor: 'R$ 18,50'
+                                        destino: data.destino,
+                                        options: data.options || []
                                     };
                                 }
                             } catch (e) {
@@ -138,11 +137,20 @@
                         </button>
                     </div>
                     <p x-show="error" x-text="error" style="display: none;" class="mt-2 text-xs text-[#A33B3B] font-medium"></p>
-                    <div x-show="result" style="display: none;" class="mt-3 p-3 rounded-lg bg-[#F7F3EE] border border-[#E6DED6] text-xs space-y-1">
-                        <div class="text-[#6B5F5A]" x-text="result?.destino"></div>
-                        <div class="flex items-center justify-between font-semibold text-[#1C1412] pt-1 border-t border-[#E6DED6]">
-                            <span>Sedex Expresso (<span x-text="result?.prazo"></span>)</span>
-                            <span class="text-[#7A1F3D]" x-text="result?.valor"></span>
+                    <div x-show="result" style="display: none;" class="mt-3 p-3 rounded-lg bg-[#F7F3EE] border border-[#E6DED6] text-xs space-y-2">
+                        <div class="text-[#6B5F5A] font-medium" x-text="result?.destino"></div>
+                        <div class="divide-y divide-[#E6DED6] border-t border-[#E6DED6]">
+                            <template x-for="opt in (result?.options || [])" :key="opt.code">
+                                <div class="py-2 flex items-start justify-between gap-3">
+                                    <div>
+                                        <div class="font-semibold text-[#1C1412]" x-text="opt.label"></div>
+                                        <div class="text-[11px] text-[#6B5F5A]" x-text="`${opt.description} • ${opt.eta}`"></div>
+                                    </div>
+                                    <span class="font-bold whitespace-nowrap"
+                                          :class="Number(opt.price) === 0 ? 'text-[#2F6B4F]' : 'text-[#7A1F3D]'"
+                                          x-text="Number(opt.price) === 0 ? 'Grátis' : 'R$ ' + Number(opt.price).toFixed(2).replace('.', ',')"></span>
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </div>

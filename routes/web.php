@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\AccountController;
@@ -22,6 +23,7 @@ Route::get('/busca', [CatalogController::class, 'search'])->name('search');
 
 // 3. Página de Produto (PDP)
 Route::get('/produto/{slugWithId}', [ProductController::class, 'show'])->name('product.show');
+Route::get('/frete/simular', [ShippingController::class, 'simulate'])->name('shipping.simulate');
 
 // 4. Carrinho
 Route::get('/carrinho', [CartController::class, 'index'])->name('cart.index');

@@ -35,6 +35,7 @@ class CheckoutController extends Controller
             'bairro' => ['required', 'string', 'max:120'],
             'cidade' => ['required', 'string', 'max:120'],
             'uf' => ['required', 'string', 'max:4'],
+            'delivery_type' => ['nullable', 'in:RETIRADA,MOTO UBER,MOTOBOY LOJA,ENTREGA_ECOMMERCE'],
             'payment_method' => ['required', 'in:pix,card'],
         ]);
 

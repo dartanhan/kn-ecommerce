@@ -31,6 +31,7 @@ class SyncOrderToErpJob implements ShouldQueue
         $payload = [
             'codigo_origem' => $order->codigo_origem,
             'tipo_entrega' => $order->delivery_type,
+            'valor_entrega' => (float) $order->shipping_cost,
             'pagamento_metodo' => strtoupper($order->payment_method),
             'desconto' => (float) $order->discount,
             'cliente' => [

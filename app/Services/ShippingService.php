@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Services;
+
+use RuntimeException;
+
+class ShippingService
+{
+    public function normalizeCep(string $cep): string
+    {
+        return preg_replace('/\D/', '', $cep) ?? '';
+    }
+
+    /**
+     * Retorna as opções de entrega disponíveis para o CEP informado.
+     *
+     * @return array<int, array{code:string,label:string,description:string,eta:string,price:float}>
+     */
+    public function optionsForCep(string $cep): array
+    {
+        $digits = $this->normalizeCep($cep);
+        $storeHint = (string) config('shipping.store_hint', 'Loja Física');
+
+        $options = [
+            [
+                'code' => 'RETIRADA',
+                'label' => 'Retirar na Loja',
+                'description' => "Retire pessoalmente ({$storeHint})",
+                'eta' => 'Pronto no mesmo dia',
+                'price' => 0.0,
+            ],
+            [
+                'code' => 'MOTO UBER',
+                'label' => 'Uber Moto / App (Cliente solicita)',
+                'description' => 'Separação na loja; você solicita o Uber Moto para retirar',
+                'eta' => 'Retirada após confirmação',
+                'price' => 0.0,
+            ],
+        ];
+
+        $zone = $this->matchMotoboyZone($digits);
+        if ($zone !== null) {
+            $options[] = [
+                'code' => 'MOTOBOY LOJA',
+                'label' => 'Motoboy da Loja',
+                'description' => "Entrega local — {$zone['label']}",
+                'eta' => (string) $zone['eta'],
+                'price' => (float) $zone['price'],
+            ];
+        }
+
+        $national = config('shipping.national');
+        $options[] = [
+            'code' => (string) ($national['code'] ?? 'ENTREGA_ECOMMERCE'),
+            'label' => (string) ($national['label'] ?? 'Sedex Expresso'),
+            'description' => (string) ($national['description'] ?? 'Envio nacional'),
+            'eta' => (string) ($national['eta'] ?? '2 a 5 dias úteis'),
+            'price' => (float) ($national['price'] ?? 18.50),
+        ];
+
+        return $options;
+    }
+
+    /** @return array{code:string,label:string,description:string,eta:string,price:float} */
+    public function resolveOption(string $cep, string $deliveryType): array
+    {
+        $type = strtoupper(trim($deliveryType));
+
+        foreach ($this->optionsForCep($cep) as $option) {
+            if ($option['code'] === $type) {
+                return $option;
+            }
+        }
+
+        throw new RuntimeException('Modalidade de entrega indisponível para o CEP informado.');
+    }
+
+    private function matchMotoboyZone(string $digits): ?array
+    {
+        if (strlen($digits) !== 8) {
+            return null;
+        }
+
+        foreach (config('shipping.motoboy_zones', []) as $zone) {
+            $from = $this->normalizeCep((string) ($zone['from'] ?? ''));
+            $to = $this->normalizeCep((string) ($zone['to'] ?? ''));
+
+            if (strlen($from) === 8 && strlen($to) === 8 && $digits >= $from && $digits <= $to) {
+                return $zone;
+            }
+        }
+
+        return null;
+    }
+}

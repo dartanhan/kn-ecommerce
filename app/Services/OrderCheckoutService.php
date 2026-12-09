@@ -18,8 +18,10 @@ class OrderCheckoutService
 {
     private const SHIPPING_FLAT_RATE = 18.50;
 
-    public function __construct(private readonly ErpClient $erpClient)
-    {
+    public function __construct(
+        private readonly ErpClient $erpClient,
+        private readonly ShippingService $shippingService
+    ) {
     }
 
     public function placeOrder(array $customerData, array $cart): Order
@@ -30,14 +32,16 @@ class OrderCheckoutService
 
         $resolvedItems = $this->resolveAndValidateItems($cart['items']);
         $this->validateRealtimeErpStock($resolvedItems);
+        $deliveryType = (string) ($customerData['delivery_type'] ?? 'ENTREGA_ECOMMERCE');
+        $shippingOption = $this->shippingService->resolveOption((string) ($customerData['cep'] ?? ''), $deliveryType);
 
-        $order = DB::transaction(function () use ($customerData, $resolvedItems) {
+        $order = DB::transaction(function () use ($customerData, $resolvedItems, $shippingOption) {
             $subtotal = 0.0;
             foreach ($resolvedItems as $item) {
                 $subtotal += $item['subtotal'];
             }
             $subtotal = round($subtotal, 2);
-            $shippingCost = self::SHIPPING_FLAT_RATE;
+            $shippingCost = round((float) $shippingOption['price'], 2);
             $total = round($subtotal + $shippingCost, 2);
 
             $code = 'KN-' . strtoupper(Str::random(5));
@@ -62,7 +66,7 @@ class OrderCheckoutService
                     'cidade' => $customerData['cidade'],
                     'uf' => $customerData['uf'],
                 ],
-                'delivery_type' => 'ENTREGA_ECOMMERCE',
+                'delivery_type' => $shippingOption['code'],
                 'payment_method' => strtoupper($customerData['payment_method'] === 'card' ? 'CARTAO_CREDITO' : 'PIX'),
                 'subtotal' => $subtotal,
                 'discount' => 0,
@@ -168,6 +172,7 @@ class OrderCheckoutService
         $payload = [
             'codigo_origem' => $order->codigo_origem,
             'tipo_entrega' => $order->delivery_type,
+            'valor_entrega' => (float) $order->shipping_cost,
             'pagamento_metodo' => $order->payment_method,
             'desconto' => (float) $order->discount,
             'cliente' => [

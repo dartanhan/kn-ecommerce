@@ -27,18 +27,30 @@
     </div>
 
     <!-- Pricing Lines -->
-    <div class="pt-4 border-t border-[#E6DED6] space-y-2.5 text-xs text-[#6B5F5A]">
+    <div class="pt-4 border-t border-[#E6DED6] space-y-2.5 text-xs text-[#6B5F5A]"
+         x-data="{
+            subtotal: {{ (float) $cart['subtotal'] }},
+            shippingLabel: 'Sedex Expresso',
+            shippingPrice: 18.50,
+            formatBrl(v) {
+                return 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+            }
+         }"
+         @shipping-changed.window="shippingLabel = $event.detail.label; shippingPrice = Number($event.detail.price || 0);">
         <div class="flex justify-between">
             <span>Subtotal</span>
             <span class="font-semibold text-[#1C1412]">R$ {{ number_format($cart['subtotal'], 2, ',', '.') }}</span>
         </div>
         <div class="flex justify-between">
-            <span>Frete (Sedex)</span>
-            <span class="font-semibold text-[#1C1412]">R$ 18,50</span>
+            <span>Frete (<span x-text="shippingLabel">Sedex Expresso</span>)</span>
+            <span class="font-semibold"
+                  :class="shippingPrice === 0 ? 'text-[#2F6B4F]' : 'text-[#1C1412]'"
+                  x-text="shippingPrice === 0 ? 'Grátis' : formatBrl(shippingPrice)">R$ 18,50</span>
         </div>
         <div class="pt-3 border-t border-[#E6DED6] flex justify-between items-baseline text-sm">
             <span class="font-bold text-[#1C1412]">Total Final</span>
-            <span class="text-xl font-extrabold text-[#7A1F3D]">
+            <span class="text-xl font-extrabold text-[#7A1F3D]"
+                  x-text="formatBrl(subtotal + shippingPrice)">
                 R$ {{ number_format($cart['subtotal'] + 18.50, 2, ',', '.') }}
             </span>
         </div>

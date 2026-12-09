@@ -4,25 +4,44 @@
         cepLoading: false, 
         cepFilled: true,
         paymentMethod: '{{ old('payment_method', 'pix') }}',
+        deliveryType: '{{ old('delivery_type', 'ENTREGA_ECOMMERCE') }}',
+        shippingOptions: @json(app(\App\Services\ShippingService::class)->optionsForCep(old('cep', auth()->user()?->address_zip ?? '01418-100'))),
         cep: '{{ old('cep', auth()->user()?->address_zip ?? '01418-100') }}',
         rua: '{{ old('rua', auth()->user()?->address_street ?? 'Alameda Santos') }}',
         bairro: '{{ old('bairro', auth()->user()?->address_neighborhood ?? 'Cerqueira César') }}',
         cidade: '{{ old('cidade', auth()->user()?->address_city ?? 'São Paulo') }}',
         uf: '{{ old('uf', auth()->user()?->address_state ?? 'SP') }}',
+        selectShipping(code) {
+            this.deliveryType = code;
+            const opt = this.shippingOptions.find(o => o.code === code) || this.shippingOptions[this.shippingOptions.length - 1];
+            if (opt) {
+                window.dispatchEvent(new CustomEvent('shipping-changed', { detail: opt }));
+            }
+        },
+        init() {
+            this.selectShipping(this.deliveryType);
+        },
         async lookupCep() {
             const digits = (this.cep || '').replace(/\D/g, '').slice(0, 8);
             this.cep = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits;
             if (digits.length !== 8) return;
             this.cepLoading = true;
             try {
-                const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
-                const data = await res.json();
-                if (!data.erro) {
-                    this.rua = data.logradouro || '';
-                    this.bairro = data.bairro || '';
-                    this.cidade = data.localidade || '';
-                    this.uf = data.uf || '';
-                    this.cepFilled = true;
+                const res = await fetch(`{{ route('shipping.simulate') }}?cep=${encodeURIComponent(digits)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.address && !data.address.erro) {
+                        this.rua = data.address.logradouro || this.rua;
+                        this.bairro = data.address.bairro || this.bairro;
+                        this.cidade = data.address.localidade || this.cidade;
+                        this.uf = data.address.uf || this.uf;
+                        this.cepFilled = true;
+                    }
+                    if (Array.isArray(data.options) && data.options.length) {
+                        this.shippingOptions = data.options;
+                        const exists = this.shippingOptions.some(o => o.code === this.deliveryType);
+                        this.selectShipping(exists ? this.deliveryType : this.shippingOptions[this.shippingOptions.length - 1].code);
+                    }
                 }
             } finally {
                 this.cepLoading = false;
@@ -32,6 +51,7 @@
      class="space-y-8">
     @csrf
     <input type="hidden" name="payment_method" :value="paymentMethod">
+    <input type="hidden" name="delivery_type" :value="deliveryType">
 
     @if (session('error'))
         <div class="bg-[#FDF2F2] border border-[#F5C2C2] text-[#A33B3B] rounded-lg p-4 text-xs font-medium">
@@ -143,20 +163,36 @@
                 </div>
             </div>
 
-            <!-- Opções de Envio Mock -->
+            <!-- Opções de Envio por CEP -->
             <div class="mt-6 pt-4 border-t border-[#F7F3EE]">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-[#B0894D] mb-3">Opção de Envio</h4>
-                <div class="space-y-2">
-                    <label class="flex items-center justify-between p-3.5 rounded-lg border-2 border-[#7A1F3D] bg-[#F7F3EE]/60 cursor-pointer">
-                        <div class="flex items-center gap-3">
-                            <input type="radio" name="shipping" checked class="text-[#7A1F3D] focus:ring-[#7A1F3D]">
-                            <div>
-                                <div class="text-sm font-semibold text-[#1C1412]">Sedex Expresso</div>
-                                <div class="text-xs text-[#6B5F5A]">Previsão de 2 a 3 dias úteis</div>
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-[#B0894D]">Opção de Envio</h4>
+                    <span x-show="cepLoading" style="display: none;" class="text-xs text-[#7A1F3D] font-semibold inline-flex items-center gap-1.5">
+                        <svg class="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        Calculando opções...
+                    </span>
+                </div>
+                <div class="space-y-2.5">
+                    <template x-for="opt in shippingOptions" :key="opt.code">
+                        <label @click="selectShipping(opt.code)"
+                               :class="deliveryType === opt.code ? 'border-2 border-[#7A1F3D] bg-[#F7F3EE]/60' : 'border border-[#E6DED6] bg-white hover:border-[#B0894D]'"
+                               class="flex items-center justify-between p-3.5 rounded-lg cursor-pointer transition-colors">
+                            <div class="flex items-center gap-3">
+                                <input type="radio" name="shipping_radio" :value="opt.code" :checked="deliveryType === opt.code"
+                                       class="text-[#7A1F3D] focus:ring-[#7A1F3D]">
+                                <div>
+                                    <div class="text-sm font-semibold text-[#1C1412]" x-text="opt.label"></div>
+                                    <div class="text-xs text-[#6B5F5A]" x-text="`${opt.description} • ${opt.eta}`"></div>
+                                </div>
                             </div>
-                        </div>
-                        <span class="text-sm font-bold text-[#1C1412]">R$ 18,50</span>
-                    </label>
+                            <span class="text-sm font-bold whitespace-nowrap"
+                                  :class="Number(opt.price) === 0 ? 'text-[#2F6B4F]' : 'text-[#1C1412]'"
+                                  x-text="Number(opt.price) === 0 ? 'Grátis' : 'R$ ' + Number(opt.price).toFixed(2).replace('.', ',')"></span>
+                        </label>
+                    </template>
                 </div>
             </div>
         </div>
