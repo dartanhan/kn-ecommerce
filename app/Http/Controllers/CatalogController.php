@@ -26,6 +26,14 @@ class CatalogController extends Controller
         $subcategories = CatalogService::getSubcategories($filters['category']);
         $paginator = CatalogService::getPaginatedProducts($filters, self::PER_PAGE);
 
+        if ($request->boolean('partial') || $request->ajax()) {
+            return view('pages.partials.catalog-results', [
+                'products' => $paginator->items(),
+                'paginator' => $paginator,
+                'totalCount' => $paginator->total(),
+            ]);
+        }
+
         return view('pages.catalog', [
             'products' => $paginator->items(),
             'paginator' => $paginator,
@@ -58,6 +66,14 @@ class CatalogController extends Controller
 
         $subcategories = CatalogService::getSubcategories($slug);
         $paginator = CatalogService::getPaginatedProducts($filters, self::PER_PAGE);
+
+        if ($request->boolean('partial') || $request->ajax()) {
+            return view('pages.partials.catalog-results', [
+                'products' => $paginator->items(),
+                'paginator' => $paginator,
+                'totalCount' => $paginator->total(),
+            ]);
+        }
 
         return view('pages.category', [
             'category' => $category,

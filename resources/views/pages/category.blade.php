@@ -15,7 +15,7 @@
                     {{ $category['description'] }}
                 </p>
                 <div class="text-xs text-[#6B5F5A] mt-2 font-medium">
-                    <span class="font-bold text-[#1C1412]">{{ $totalCount }}</span> produtos disponíveis
+                    <span id="catalog-total-count" class="font-bold text-[#1C1412]">{{ $totalCount }}</span> produtos disponíveis
                 </div>
             </div>
 
@@ -38,10 +38,12 @@
             </div>
 
             <!-- Products Grid Area -->
-            <div class="flex-1 min-w-0">
-                <x-store.product-grid :products="$products" />
-
-                <x-store.pagination :paginator="$paginator ?? null" />
+            <div id="catalog-results" class="flex-1 min-w-0 transition-opacity duration-150">
+                @include('pages.partials.catalog-results', [
+                    'products' => $products,
+                    'paginator' => $paginator ?? null,
+                    'totalCount' => $totalCount,
+                ])
             </div>
         </div>
 

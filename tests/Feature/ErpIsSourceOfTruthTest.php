@@ -290,12 +290,10 @@ class ErpIsSourceOfTruthTest extends TestCase
         $this->assertSame(2, $eletronicos['families'][0]['product_count']);
         $this->assertSame([], $tree[0]['subcategories'][1]['families']);
 
-        // Navegacao em niveis: so expande o nível ativo
-        $this->get('/produtos')->assertOk()->assertSee('Manicure')->assertDontSee('Lixadeira');
-        $this->get('/produtos?categoria=manicure')->assertOk()->assertSee('Eletronicos')->assertDontSee('Lixadeira');
-        $this->get('/produtos?categoria=manicure&subcategoria=ELETRONICOS')->assertOk()->assertSee('Lixadeira');
+        // Acordeao renderiza a hierarquia completa e o endpoint parcial filtra sem recarregar a pagina
+        $this->get('/produtos')->assertOk()->assertSee('Manicure')->assertSee('Eletronicos')->assertSee('Lixadeira');
 
-        $this->get('/produtos?categoria=manicure&subcategoria=ELETRONICOS&familia=LIXADEIRA')
+        $this->get('/produtos?partial=1&categoria=manicure&subcategoria=ELETRONICOS&familia=LIXADEIRA')
             ->assertOk()
             ->assertSee('LIXADEIRA ELETRICA')
             ->assertDontSee('CABINE SUN ONE')
