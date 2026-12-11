@@ -105,8 +105,7 @@
                         x-transition:leave="transition ease-in duration-150"
                         x-transition:leave-start="opacity-100 translate-y-0"
                         x-transition:leave-end="opacity-0 -translate-y-1"
-                        @if($activeCat !== $catSlug) style="display: none;" @endif
-                        style="margin-left: 0.9rem; padding-left: 0.6rem; border-left: 2px solid #E6DED6;"
+                        style="{{ $activeCat !== $catSlug ? 'display: none; ' : '' }}margin-left: 1.15rem; padding-left: 0.75rem; border-left: 2px solid #C9B8A3;"
                         class="space-y-0.5 my-1">
                         @foreach($cat['subcategories'] as $sub)
                             @php
@@ -152,8 +151,7 @@
                                         x-transition:leave="transition ease-in duration-150"
                                         x-transition:leave-start="opacity-100 translate-y-0"
                                         x-transition:leave-end="opacity-0 -translate-y-1"
-                                        @if($activeCat !== $catSlug || $activeSub !== $subLower) style="display: none;" @endif
-                                        style="margin-left: 1.35rem; padding-left: 0.65rem; border-left: 2px solid rgba(176, 137, 77, 0.5);"
+                                        style="{{ ($activeCat !== $catSlug || $activeSub !== $subLower) ? 'display: none; ' : '' }}margin-left: 1.25rem; padding-left: 0.75rem; border-left: 2px solid #B0894D;"
                                         class="space-y-0.5 my-1 py-1 bg-[#FAF7F3] rounded-r">
                                         @foreach($sub['families'] as $fam)
                                             @php
