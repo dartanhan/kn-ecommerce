@@ -102,6 +102,12 @@ class AuthAndVerificationTest extends TestCase
         ])->assertSessionHasErrors('recaptcha');
 
         $this->assertDatabaseCount('users', 0);
+
+        $this->post('/login', [
+            'email' => 'juliana.rocha@kncosmeticos.com.br',
+            'password' => 'SenhaForte123!',
+            'g-recaptcha-response' => 'invalid-token',
+        ])->assertSessionHasErrors('recaptcha');
     }
 
     public function test_login_rate_limits_excessive_failed_attempts(): void

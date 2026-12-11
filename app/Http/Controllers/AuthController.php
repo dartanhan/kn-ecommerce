@@ -31,6 +31,11 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        if (! $this->verifyRecaptcha($request)) {
+            return back()->withInput($request->only('email'))
+                ->withErrors(['recaptcha' => 'Confirme a verificação anti-robô (reCAPTCHA) para continuar.']);
+        }
+
         $throttleKey = 'login:' . Str::lower($credentials['email']) . '|' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
