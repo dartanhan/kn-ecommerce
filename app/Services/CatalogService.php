@@ -33,6 +33,41 @@ class CatalogService
             ->all();
     }
 
+    /**
+     * Subcategorias reais do ERP (filtradas pela categoria selecionada, quando houver),
+     * ordenadas alfabeticamente com contagem apenas dos produtos disponíveis na vitrine.
+     *
+     * @return array<int, array{value:string,label:string,product_count:int}>
+     */
+    public static function getSubcategories(?string $categorySlug = null): array
+    {
+        $query = Product::query()
+            ->storefront()
+            ->whereNotNull('subcategory')
+            ->where('subcategory', '!=', '');
+
+        if (! empty($categorySlug)) {
+            $query->whereHas('category', fn (Builder $q) => $q->where('slug', $categorySlug));
+        }
+
+        return $query
+            ->selectRaw('subcategory, COUNT(*) as product_count')
+            ->groupBy('subcategory')
+            ->get()
+            ->map(function ($row) {
+                $raw = trim((string) $row->subcategory);
+
+                return [
+                    'value' => $raw,
+                    'label' => Str::title(mb_strtolower($raw)),
+                    'product_count' => (int) $row->product_count,
+                ];
+            })
+            ->sortBy(fn (array $item) => Str::ascii(mb_strtolower($item['label'])))
+            ->values()
+            ->all();
+    }
+
     public static function getCategoryBySlug(string $slug): ?array
     {
         $category = Category::query()
@@ -69,6 +104,11 @@ class CatalogService
         if (! empty($filters['category'])) {
             $categorySlug = (string) $filters['category'];
             $query->whereHas('category', fn (Builder $q) => $q->where('slug', $categorySlug));
+        }
+
+        if (! empty($filters['subcategory'])) {
+            $subcategory = mb_strtolower(trim((string) $filters['subcategory']));
+            $query->whereRaw('LOWER(subcategory) = ?', [$subcategory]);
         }
 
         if (! empty($filters['query'])) {

@@ -1,4 +1,4 @@
-@props(['categories' => [], 'filters' => []])
+@props(['categories' => [], 'subcategories' => [], 'filters' => []])
 
 <aside class="w-64 flex-shrink-0 space-y-6">
     <div class="bg-white rounded-lg border border-[#E6DED6] p-5 kn-card-shadow">
@@ -30,7 +30,7 @@
                                        name="categoria" 
                                        value="{{ $cat['slug'] }}" 
                                        {{ ($filters['category'] ?? '') === $cat['slug'] ? 'checked' : '' }}
-                                       onchange="this.form.submit()"
+                                       onchange="this.form.querySelectorAll('input[name=subcategoria]').forEach(r => r.checked = false); this.form.submit()"
                                        class="text-[#7A1F3D] focus:ring-[#7A1F3D] rounded border-[#E6DED6]">
                                 <span>{{ $cat['name'] }}</span>
                             </span>
@@ -39,6 +39,37 @@
                     @endforeach
                 </div>
             </div>
+
+            <!-- Subcategorias -->
+            @if(!empty($subcategories))
+                <div class="pt-4 border-t border-[#F7F3EE]">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-[#B0894D]">Subcategorias</h4>
+                        @if(!empty($filters['subcategory']))
+                            <label class="text-[11px] text-[#7A1F3D] hover:underline font-semibold cursor-pointer">
+                                <input type="radio" name="subcategoria" value="" onchange="this.form.submit()" class="sr-only">
+                                Todas
+                            </label>
+                        @endif
+                    </div>
+                    <div class="space-y-1.5 text-sm max-h-60 overflow-y-auto pr-1">
+                        @foreach($subcategories as $sub)
+                            <label class="flex items-center justify-between text-[#6B5F5A] hover:text-[#1C1412] cursor-pointer py-1">
+                                <span class="flex items-center gap-2 min-w-0">
+                                    <input type="radio"
+                                           name="subcategoria"
+                                           value="{{ $sub['value'] }}"
+                                           {{ mb_strtolower((string) ($filters['subcategory'] ?? '')) === mb_strtolower($sub['value']) ? 'checked' : '' }}
+                                           onchange="this.form.submit()"
+                                           class="text-[#7A1F3D] focus:ring-[#7A1F3D] rounded border-[#E6DED6]">
+                                    <span class="truncate">{{ $sub['label'] }}</span>
+                                </span>
+                                <span class="text-xs text-[#6B5F5A] ml-2 flex-shrink-0">({{ $sub['product_count'] }})</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             <!-- Faixa de Preço -->
             <div class="pt-4 border-t border-[#F7F3EE]">

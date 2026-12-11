@@ -1,4 +1,4 @@
-@props(['categories' => [], 'filters' => []])
+@props(['categories' => [], 'subcategories' => [], 'filters' => []])
 
 <div x-data="{ open: false }" class="lg:hidden">
     <!-- Trigger Button -->
@@ -56,6 +56,28 @@
                         @endforeach
                     </div>
                 </div>
+
+                <!-- Subcategorias -->
+                @if(!empty($subcategories))
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-[#B0894D] mb-3">Subcategorias</h4>
+                        <div class="space-y-2 max-h-52 overflow-y-auto pr-1">
+                            <label class="flex items-center gap-2 text-sm text-[#1C1412]">
+                                <input type="radio" name="subcategoria" value="" {{ empty($filters['subcategory']) ? 'checked' : '' }} class="text-[#7A1F3D]">
+                                <span>Todas</span>
+                            </label>
+                            @foreach($subcategories as $sub)
+                                <label class="flex items-center justify-between text-sm text-[#1C1412]">
+                                    <span class="flex items-center gap-2">
+                                        <input type="radio" name="subcategoria" value="{{ $sub['value'] }}" {{ mb_strtolower((string) ($filters['subcategory'] ?? '')) === mb_strtolower($sub['value']) ? 'checked' : '' }} class="text-[#7A1F3D]">
+                                        <span>{{ $sub['label'] }}</span>
+                                    </span>
+                                    <span class="text-xs text-[#6B5F5A]">({{ $sub['product_count'] }})</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
 
                 <!-- Submit Button -->
                 <div class="pt-4 border-t border-[#E6DED6]">

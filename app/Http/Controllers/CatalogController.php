@@ -14,6 +14,7 @@ class CatalogController extends Controller
         $categories = CatalogService::getCategories();
         $filters = [
             'category' => $request->query('categoria'),
+            'subcategory' => $request->query('subcategoria'),
             'availability' => $request->query('disponibilidade'),
             'min_price' => $request->query('preco_min'),
             'max_price' => $request->query('preco_max'),
@@ -21,12 +22,14 @@ class CatalogController extends Controller
             'query' => $request->query('q'),
         ];
 
+        $subcategories = CatalogService::getSubcategories($filters['category']);
         $paginator = CatalogService::getPaginatedProducts($filters, self::PER_PAGE);
 
         return view('pages.catalog', [
             'products' => $paginator->items(),
             'paginator' => $paginator,
             'categories' => $categories,
+            'subcategories' => $subcategories,
             'filters' => $filters,
             'totalCount' => $paginator->total(),
             'currentCategory' => null,
@@ -44,12 +47,14 @@ class CatalogController extends Controller
         $categories = CatalogService::getCategories();
         $filters = [
             'category' => $slug,
+            'subcategory' => $request->query('subcategoria'),
             'availability' => $request->query('disponibilidade'),
             'min_price' => $request->query('preco_min'),
             'max_price' => $request->query('preco_max'),
             'sort' => $request->query('ordenar', 'relevance'),
         ];
 
+        $subcategories = CatalogService::getSubcategories($slug);
         $paginator = CatalogService::getPaginatedProducts($filters, self::PER_PAGE);
 
         return view('pages.category', [
@@ -57,6 +62,7 @@ class CatalogController extends Controller
             'products' => $paginator->items(),
             'paginator' => $paginator,
             'categories' => $categories,
+            'subcategories' => $subcategories,
             'filters' => $filters,
             'totalCount' => $paginator->total(),
             'title' => $category['name'],

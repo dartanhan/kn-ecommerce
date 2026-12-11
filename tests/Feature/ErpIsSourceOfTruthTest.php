@@ -209,4 +209,42 @@ class ErpIsSourceOfTruthTest extends TestCase
         $names = array_column(\App\Services\CatalogService::getCategories(), 'name');
         $this->assertSame(['Acessórios', 'Boca', 'Sobrancelhas'], $names);
     }
+
+    public function test_subcategories_are_listed_and_filter_catalog_and_category_pages(): void
+    {
+        $this->fakeErp([
+            $this->erpProduct(1, [
+                'nome' => 'CABINE LED UV',
+                'categoria' => ['id' => 1, 'nome' => 'Manicure', 'slug' => 'manicure'],
+                'subcategoria' => ['id' => 10, 'nome' => 'ELETRONICOS', 'slug' => 'eletronicos'],
+            ]),
+            $this->erpProduct(2, [
+                'nome' => 'ESMALTE GEL NUDE',
+                'categoria' => ['id' => 1, 'nome' => 'Manicure', 'slug' => 'manicure'],
+                'subcategoria' => ['id' => 11, 'nome' => 'ESMALTES', 'slug' => 'esmaltes'],
+            ]),
+            $this->erpProduct(3, [
+                'nome' => 'PINCA OURO',
+                'categoria' => ['id' => 2, 'nome' => 'Cilios', 'slug' => 'cilios'],
+                'subcategoria' => ['id' => 12, 'nome' => 'PINCAS', 'slug' => 'pincas'],
+            ]),
+        ]);
+
+        $this->artisan('erp:sync-products')->assertSuccessful();
+
+        $manicureSubs = \App\Services\CatalogService::getSubcategories('manicure');
+        $this->assertSame(['Eletronicos', 'Esmaltes'], array_column($manicureSubs, 'label'));
+
+        $this->get('/produtos?subcategoria=ESMALTES')
+            ->assertOk()
+            ->assertSee('ESMALTE GEL NUDE')
+            ->assertDontSee('CABINE LED UV')
+            ->assertDontSee('PINCA OURO');
+
+        $this->get('/c/manicure?subcategoria=ELETRONICOS')
+            ->assertOk()
+            ->assertSee('CABINE LED UV')
+            ->assertSee('Subcategorias')
+            ->assertDontSee('ESMALTE GEL NUDE');
+    }
 }
