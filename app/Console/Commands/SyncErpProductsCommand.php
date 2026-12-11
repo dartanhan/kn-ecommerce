@@ -137,6 +137,7 @@ class SyncErpProductsCommand extends Command
                 'sku' => $sku,
                 'gtin' => $erpProduct['gtin'] ?? null,
                 'subcategory' => $erpProduct['subcategoria']['nome'] ?? null,
+                'family' => $erpProduct['familia']['nome'] ?? null,
                 'price' => $firstPrice,
                 'stock' => $totalStock,
                 'is_active' => true,

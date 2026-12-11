@@ -17,6 +17,7 @@ class Product extends Model
         'sku',
         'gtin',
         'subcategory',
+        'family',
         'price',
         'wholesale_price',
         'stock',

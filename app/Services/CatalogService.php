@@ -68,6 +68,63 @@ class CatalogService
             ->all();
     }
 
+    /**
+     * Árvore de navegação (drill-down): Categoria > Subcategoria > Família, com contagens reais
+     * de produtos disponíveis na vitrine, tudo em ordem alfabética.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function getCategoryTree(): array
+    {
+        $rows = Product::query()
+            ->storefront()
+            ->whereNotNull('category_id')
+            ->selectRaw('category_id, subcategory, family, COUNT(*) as product_count')
+            ->groupBy('category_id', 'subcategory', 'family')
+            ->get();
+
+        $label = fn (string $raw) => Str::title(mb_strtolower($raw));
+        $sortKey = fn (string $text) => Str::ascii(mb_strtolower($text));
+
+        $byCategory = [];
+        foreach ($rows as $row) {
+            $sub = trim((string) $row->subcategory);
+            $fam = trim((string) $row->family);
+            if ($sub === '') {
+                continue;
+            }
+
+            $subKey = mb_strtolower($sub);
+            $bucket = &$byCategory[$row->category_id][$subKey];
+            $bucket ??= ['value' => $sub, 'label' => $label($sub), 'product_count' => 0, 'families' => []];
+            $bucket['product_count'] += (int) $row->product_count;
+
+            if ($fam !== '') {
+                $famKey = mb_strtolower($fam);
+                $f = &$bucket['families'][$famKey];
+                $f ??= ['value' => $fam, 'label' => $label($fam), 'product_count' => 0];
+                $f['product_count'] += (int) $row->product_count;
+                unset($f);
+            }
+            unset($bucket);
+        }
+
+        return array_map(function (array $category) use ($byCategory, $sortKey) {
+            $subs = array_values($byCategory[$category['id']] ?? []);
+            foreach ($subs as &$sub) {
+                $families = array_values($sub['families']);
+                usort($families, fn ($a, $b) => $sortKey($a['label']) <=> $sortKey($b['label']));
+                $sub['families'] = $families;
+            }
+            unset($sub);
+            usort($subs, fn ($a, $b) => $sortKey($a['label']) <=> $sortKey($b['label']));
+
+            $category['subcategories'] = $subs;
+
+            return $category;
+        }, self::getCategories());
+    }
+
     public static function getCategoryBySlug(string $slug): ?array
     {
         $category = Category::query()
@@ -109,6 +166,11 @@ class CatalogService
         if (! empty($filters['subcategory'])) {
             $subcategory = mb_strtolower(trim((string) $filters['subcategory']));
             $query->whereRaw('LOWER(subcategory) = ?', [$subcategory]);
+        }
+
+        if (! empty($filters['family'])) {
+            $family = mb_strtolower(trim((string) $filters['family']));
+            $query->whereRaw('LOWER(family) = ?', [$family]);
         }
 
         if (! empty($filters['query'])) {

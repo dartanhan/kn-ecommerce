@@ -244,7 +244,61 @@ class ErpIsSourceOfTruthTest extends TestCase
         $this->get('/c/manicure?subcategoria=ELETRONICOS')
             ->assertOk()
             ->assertSee('CABINE LED UV')
-            ->assertSee('Subcategorias')
+            ->assertDontSee('ESMALTE GEL NUDE');
+    }
+
+    public function test_category_drilldown_tree_has_subcategories_and_families(): void
+    {
+        $manicure = ['id' => 1, 'nome' => 'Manicure', 'slug' => 'manicure'];
+        $this->fakeErp([
+            $this->erpProduct(1, [
+                'nome' => 'CABINE SUN ONE',
+                'categoria' => $manicure,
+                'subcategoria' => ['id' => 10, 'nome' => 'ELETRONICOS', 'slug' => 'eletronicos'],
+                'familia' => ['id' => 20, 'nome' => 'CABINE', 'slug' => 'cabine'],
+            ]),
+            $this->erpProduct(2, [
+                'nome' => 'CABINE Q8',
+                'categoria' => $manicure,
+                'subcategoria' => ['id' => 10, 'nome' => 'ELETRONICOS', 'slug' => 'eletronicos'],
+                'familia' => ['id' => 20, 'nome' => 'CABINE', 'slug' => 'cabine'],
+            ]),
+            $this->erpProduct(3, [
+                'nome' => 'LIXADEIRA ELETRICA',
+                'categoria' => $manicure,
+                'subcategoria' => ['id' => 10, 'nome' => 'ELETRONICOS', 'slug' => 'eletronicos'],
+                'familia' => ['id' => 21, 'nome' => 'LIXADEIRA', 'slug' => 'lixadeira'],
+            ]),
+            $this->erpProduct(4, [
+                'nome' => 'ESMALTE GEL NUDE',
+                'categoria' => $manicure,
+                'subcategoria' => ['id' => 11, 'nome' => 'ESMALTES', 'slug' => 'esmaltes'],
+                'familia' => null,
+            ]),
+        ]);
+
+        $this->artisan('erp:sync-products')->assertSuccessful();
+
+        $tree = \App\Services\CatalogService::getCategoryTree();
+        $this->assertCount(1, $tree);
+        $this->assertSame(4, $tree[0]['product_count']);
+        $this->assertSame(['Eletronicos', 'Esmaltes'], array_column($tree[0]['subcategories'], 'label'));
+
+        $eletronicos = $tree[0]['subcategories'][0];
+        $this->assertSame(3, $eletronicos['product_count']);
+        $this->assertSame(['Cabine', 'Lixadeira'], array_column($eletronicos['families'], 'label'));
+        $this->assertSame(2, $eletronicos['families'][0]['product_count']);
+        $this->assertSame([], $tree[0]['subcategories'][1]['families']);
+
+        // Navegacao em niveis: so expande o nível ativo
+        $this->get('/produtos')->assertOk()->assertSee('Manicure')->assertDontSee('Lixadeira');
+        $this->get('/produtos?categoria=manicure')->assertOk()->assertSee('Eletronicos')->assertDontSee('Lixadeira');
+        $this->get('/produtos?categoria=manicure&subcategoria=ELETRONICOS')->assertOk()->assertSee('Lixadeira');
+
+        $this->get('/produtos?categoria=manicure&subcategoria=ELETRONICOS&familia=LIXADEIRA')
+            ->assertOk()
+            ->assertSee('LIXADEIRA ELETRICA')
+            ->assertDontSee('CABINE SUN ONE')
             ->assertDontSee('ESMALTE GEL NUDE');
     }
 }

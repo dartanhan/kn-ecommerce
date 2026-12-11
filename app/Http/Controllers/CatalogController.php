@@ -15,6 +15,7 @@ class CatalogController extends Controller
         $filters = [
             'category' => $request->query('categoria'),
             'subcategory' => $request->query('subcategoria'),
+            'family' => $request->query('familia'),
             'availability' => $request->query('disponibilidade'),
             'min_price' => $request->query('preco_min'),
             'max_price' => $request->query('preco_max'),
@@ -48,6 +49,7 @@ class CatalogController extends Controller
         $filters = [
             'category' => $slug,
             'subcategory' => $request->query('subcategoria'),
+            'family' => $request->query('familia'),
             'availability' => $request->query('disponibilidade'),
             'min_price' => $request->query('preco_min'),
             'max_price' => $request->query('preco_max'),
