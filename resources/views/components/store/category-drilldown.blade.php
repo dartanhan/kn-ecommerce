@@ -11,41 +11,38 @@
     $activeCat = (string) ($filters['category'] ?? '');
     $activeSub = mb_strtolower((string) ($filters['subcategory'] ?? ''));
     $activeFam = mb_strtolower((string) ($filters['family'] ?? ''));
-    $initialOpenSubs = ($activeCat !== '' && $activeSub !== '') ? [$activeCat . '|' . $activeSub] : [];
+    $initialOpenSub = ($activeCat !== '' && $activeSub !== '') ? ($activeCat . '|' . $activeSub) : '';
 @endphp
 
 <nav aria-label="Categorias"
-     class="text-sm"
+     class="text-sm select-none"
      x-data="{
-        openCats: @json($activeCat !== '' ? [$activeCat] : []),
-        openSubs: @json($initialOpenSubs),
+        openCat: @js($activeCat),
+        openSub: @js($initialOpenSub),
         activeCat: @js($activeCat),
         activeSub: @js($activeSub),
         activeFam: @js($activeFam),
-        isCatOpen(slug) { return this.openCats.includes(slug); },
-        isSubOpen(key) { return this.openSubs.includes(key); },
+        isCatOpen(slug) { return this.openCat === slug; },
+        isSubOpen(key) { return this.openSub === key; },
         toggleCat(slug) {
-            if (this.isCatOpen(slug)) {
-                this.openCats = this.openCats.filter(s => s !== slug);
+            if (this.openCat === slug) {
+                this.openCat = '';
+                this.openSub = '';
             } else {
-                this.openCats.push(slug);
+                this.openCat = slug;
+                this.openSub = '';
             }
         },
         toggleSub(key) {
-            if (this.isSubOpen(key)) {
-                this.openSubs = this.openSubs.filter(s => s !== key);
-            } else {
-                this.openSubs.push(key);
-            }
+            this.openSub = (this.openSub === key) ? '' : key;
         },
         pick(url, cat, sub, fam, hasChildren = false) {
             this.activeCat = cat;
             this.activeSub = sub;
             this.activeFam = fam;
-            if (cat && !this.isCatOpen(cat)) this.openCats.push(cat);
-            if (cat && sub && hasChildren && !this.isSubOpen(cat + '|' + sub)) {
-                this.openSubs.push(cat + '|' + sub);
-            }
+            this.openCat = cat || '';
+            this.openSub = (cat && sub && hasChildren) ? (cat + '|' + sub) : '';
+
             if (window.knCatalogFilter) {
                 window.knCatalogFilter(url);
             } else {
@@ -54,11 +51,12 @@
         }
      }">
 
+    {{-- Botão voltar para todas quando algum nível estiver ativo --}}
     <a href="{{ $link([]) }}"
        x-show="activeCat !== '' || activeSub !== '' || activeFam !== ''"
        @if($activeCat === '' && $activeSub === '' && $activeFam === '') style="display: none;" @endif
-       @click.prevent="pick('{{ $link([]) }}', '', '', '')"
-       class="inline-flex items-center gap-1 text-xs font-semibold text-[#7A1F3D] hover:underline mb-2">
+       @click.prevent="pick('{{ $link([]) }}', '', '', '', false)"
+       class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7A1F3D] hover:underline mb-2.5">
         <span>&larr;</span> Todas as categorias
     </a>
 
@@ -70,27 +68,30 @@
                 $catUrl = $link(['categoria' => $catSlug]);
             @endphp
             <li>
-                <div :class="activeCat === '{{ $catSlug }}' ? 'bg-[#EFE8E1]/80 border-l-2 border-[#7A1F3D]' : 'hover:bg-[#F7F3EE]/80'"
-                     class="flex items-center justify-between rounded-r transition-colors">
+                <div :style="activeCat === '{{ $catSlug }}' ? 'background:#EFE8E1; border-left:3px solid #7A1F3D;' : ''"
+                     class="flex items-center justify-between rounded-r-md transition-colors hover:bg-[#F7F3EE]">
                     @if($hasSubs)
                         <button type="button"
                                 @click.prevent="toggleCat('{{ $catSlug }}')"
                                 aria-label="Expandir {{ $cat['name'] }}"
-                                class="p-1.5 text-[#6B5F5A] hover:text-[#7A1F3D] flex-shrink-0">
-                            <svg class="w-3.5 h-3.5 transition-transform duration-200"
-                                 :style="isCatOpen('{{ $catSlug }}') ? 'transform: rotate(90deg); color: #7A1F3D;' : 'transform: rotate(0deg);'"
-                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                class="p-2 text-[#6B5F5A] hover:text-[#7A1F3D] flex-shrink-0 cursor-pointer">
+                            {{-- Seta direita (fechado) --}}
+                            <svg x-show="!isCatOpen('{{ $catSlug }}')" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                            </svg>
+                            {{-- Seta baixo (aberto) --}}
+                            <svg x-show="isCatOpen('{{ $catSlug }}')" @if($activeCat !== $catSlug) style="display: none;" @endif class="w-3.5 h-3.5 text-[#7A1F3D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
                             </svg>
                         </button>
                     @else
-                        <span class="w-6 flex-shrink-0"></span>
+                        <span class="w-7 flex-shrink-0"></span>
                     @endif
 
                     <a href="{{ $catUrl }}"
                        @click.prevent="pick('{{ $catUrl }}', '{{ $catSlug }}', '', '', {{ $hasSubs ? 'true' : 'false' }})"
-                       :class="activeCat === '{{ $catSlug }}' ? 'text-[#7A1F3D] font-bold' : 'text-[#1C1412]/80 font-medium hover:text-[#1C1412]'"
-                       class="flex-1 flex items-center justify-between py-1.5 pr-2 min-w-0">
+                       :style="activeCat === '{{ $catSlug }}' ? 'color:#7A1F3D; font-weight:700;' : ''"
+                       class="flex-1 flex items-center justify-between py-2 pr-2 min-w-0 text-[#4A3F3A] hover:text-[#1C1412]">
                         <span class="truncate">{{ $cat['name'] }}</span>
                         <span class="text-xs text-[#6B5F5A] ml-2 flex-shrink-0">({{ $cat['product_count'] }})</span>
                     </a>
@@ -105,7 +106,8 @@
                         x-transition:leave-start="opacity-100 translate-y-0"
                         x-transition:leave-end="opacity-0 -translate-y-1"
                         @if($activeCat !== $catSlug) style="display: none;" @endif
-                        class="ml-3.5 pl-2.5 border-l-2 border-[#E6DED6] space-y-0.5 my-1">
+                        style="margin-left: 0.9rem; padding-left: 0.6rem; border-left: 2px solid #E6DED6;"
+                        class="space-y-0.5 my-1">
                         @foreach($cat['subcategories'] as $sub)
                             @php
                                 $subVal = $sub['value'];
@@ -115,29 +117,30 @@
                                 $subUrl = $link(['categoria' => $catSlug, 'subcategoria' => $subVal]);
                             @endphp
                             <li>
-                                <div :class="activeCat === '{{ $catSlug }}' && activeSub === @js($subLower) ? 'bg-[#F7F3EE] border-l-2 border-[#B0894D]' : 'hover:bg-[#F7F3EE]/60'"
-                                     class="flex items-center justify-between rounded-r transition-colors">
+                                <div :style="(activeCat === '{{ $catSlug }}' && activeSub === @js($subLower)) ? 'background:#F7F3EE; border-left:3px solid #B0894D;' : ''"
+                                     class="flex items-center justify-between rounded-r-md transition-colors hover:bg-[#F7F3EE]/70">
                                     @if($hasFams)
                                         <button type="button"
                                                 @click.prevent="toggleSub(@js($subKey))"
                                                 aria-label="Expandir {{ $sub['label'] }}"
-                                                class="p-1 text-[#6B5F5A] hover:text-[#7A1F3D] flex-shrink-0">
-                                            <svg class="w-3 h-3 transition-transform duration-200"
-                                                 :style="isSubOpen(@js($subKey)) ? 'transform: rotate(90deg); color: #7A1F3D;' : 'transform: rotate(0deg);'"
-                                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                class="p-1.5 text-[#6B5F5A] hover:text-[#7A1F3D] flex-shrink-0 cursor-pointer">
+                                            <svg x-show="!isSubOpen(@js($subKey))" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                                            </svg>
+                                            <svg x-show="isSubOpen(@js($subKey))" @if($activeCat !== $catSlug || $activeSub !== $subLower) style="display: none;" @endif class="w-3 h-3 text-[#7A1F3D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
                                             </svg>
                                         </button>
                                     @else
-                                        <span class="w-5 flex-shrink-0"></span>
+                                        <span class="w-6 flex-shrink-0"></span>
                                     @endif
 
                                     <a href="{{ $subUrl }}"
                                        @click.prevent="pick(@js($subUrl), '{{ $catSlug }}', @js($subLower), '', {{ $hasFams ? 'true' : 'false' }})"
-                                       :class="activeCat === '{{ $catSlug }}' && activeSub === @js($subLower) ? 'text-[#7A1F3D] font-bold' : 'text-[#6B5F5A] hover:text-[#1C1412]'"
-                                       class="flex-1 flex items-center justify-between py-1 pr-2 min-w-0 text-[13px]">
+                                       :style="(activeCat === '{{ $catSlug }}' && activeSub === @js($subLower)) ? 'color:#7A1F3D; font-weight:700;' : ''"
+                                       class="flex-1 flex items-center justify-between py-1.5 pr-2 min-w-0 text-[13px] text-[#5F534E] hover:text-[#1C1412]">
                                         <span class="truncate">{{ $sub['label'] }}</span>
-                                        <span class="text-xs ml-2 flex-shrink-0">({{ $sub['product_count'] }})</span>
+                                        <span class="text-xs text-[#6B5F5A] ml-2 flex-shrink-0">({{ $sub['product_count'] }})</span>
                                     </a>
                                 </div>
 
@@ -150,8 +153,8 @@
                                         x-transition:leave-start="opacity-100 translate-y-0"
                                         x-transition:leave-end="opacity-0 -translate-y-1"
                                         @if($activeCat !== $catSlug || $activeSub !== $subLower) style="display: none;" @endif
-                                        style="margin-left: 1.35rem; padding-left: 0.65rem; border-left: 2px solid rgba(176, 137, 77, 0.45);"
-                                        class="space-y-0.5 my-1 py-0.5 bg-[#FAF7F3]/80 rounded-r">
+                                        style="margin-left: 1.35rem; padding-left: 0.65rem; border-left: 2px solid rgba(176, 137, 77, 0.5);"
+                                        class="space-y-0.5 my-1 py-1 bg-[#FAF7F3] rounded-r">
                                         @foreach($sub['families'] as $fam)
                                             @php
                                                 $famVal = $fam['value'];
@@ -160,12 +163,12 @@
                                             @endphp
                                             <li>
                                                 <a href="{{ $famUrl }}"
-                                                   @click.prevent="pick(@js($famUrl), '{{ $catSlug }}', @js($subLower), @js($famLower), false)"
-                                                   :class="activeCat === '{{ $catSlug }}' && activeSub === @js($subLower) && activeFam === @js($famLower) ? 'bg-[#7A1F3D]/10 text-[#7A1F3D] font-bold' : 'text-[#6B5F5A] hover:text-[#1C1412] hover:bg-white/70'"
-                                                   class="flex items-center justify-between py-1 px-2 rounded text-xs transition-colors">
+                                                   @click.prevent="pick(@js($famUrl), '{{ $catSlug }}', @js($subLower), @js($famLower), true)"
+                                                   :style="(activeCat === '{{ $catSlug }}' && activeSub === @js($subLower) && activeFam === @js($famLower)) ? 'background:rgba(122,31,61,0.12); color:#7A1F3D; font-weight:700;' : ''"
+                                                   class="flex items-center justify-between py-1 px-2 rounded text-xs text-[#6B5F5A] hover:text-[#1C1412] hover:bg-white transition-colors">
                                                     <span class="flex items-center gap-1.5 min-w-0">
                                                         <span class="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                                                              :style="activeCat === '{{ $catSlug }}' && activeSub === @js($subLower) && activeFam === @js($famLower) ? 'background:#7A1F3D' : 'background:#B0894D'"></span>
+                                                              :style="(activeCat === '{{ $catSlug }}' && activeSub === @js($subLower) && activeFam === @js($famLower)) ? 'background:#7A1F3D' : 'background:#B0894D'"></span>
                                                         <span class="truncate">{{ $fam['label'] }}</span>
                                                     </span>
                                                     <span class="text-[11px] ml-2 flex-shrink-0">({{ $fam['product_count'] }})</span>
