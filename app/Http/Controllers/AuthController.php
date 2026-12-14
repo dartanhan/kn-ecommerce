@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ErpSyncLog;
 use App\Models\User;
 use App\Rules\ValidCustomerEmail;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -241,6 +243,109 @@ class AuthController extends Controller
     public function forgotPassword()
     {
         return view('pages.auth.forgot-password');
+    }
+
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Informe seu e-mail cadastrado.',
+            'email.email' => 'Informe um endereço de e-mail válido.',
+        ]);
+
+        if (! $this->verifyRecaptcha($request)) {
+            return back()->withInput($request->only('email'))
+                ->withErrors(['recaptcha' => 'Confirme a verificação anti-robô (reCAPTCHA) para continuar.']);
+        }
+
+        $email = Str::lower(trim($validated['email']));
+        $neutralMessage = 'Se este e-mail estiver cadastrado, enviaremos um link para redefinir sua senha.';
+
+        $user = User::where('email', $email)->first();
+        if (! $user || $user->is_blocked) {
+            return back()->with('status', $neutralMessage);
+        }
+
+        try {
+            $status = PasswordBroker::sendResetLink(['email' => $email]);
+        } catch (\Throwable $e) {
+            $this->recordEmailFailure($user, $e);
+
+            return back()->withInput($request->only('email'))
+                ->with('error', 'Não foi possível enviar o e-mail de redefinição no momento. Tente novamente em instantes.');
+        }
+
+        if ($status === PasswordBroker::RESET_THROTTLED) {
+            return back()->withInput($request->only('email'))
+                ->with('error', 'Aguarde alguns instantes antes de solicitar outro link de redefinição.');
+        }
+
+        return back()->with('status', $neutralMessage);
+    }
+
+    public function resetPassword(Request $request, string $token)
+    {
+        return view('pages.auth.reset-password', [
+            'token' => $token,
+            'email' => (string) $request->query('email', ''),
+        ]);
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+        ], [
+            'token.required' => 'Token de redefinição inválido.',
+            'email.required' => 'Informe seu e-mail cadastrado.',
+            'email.email' => 'Informe um endereço de e-mail válido.',
+            'password.required' => 'Informe uma nova senha.',
+            'password.confirmed' => 'A confirmação de senha não confere.',
+            'password.min' => 'A senha deve ter no mínimo 8 caracteres.',
+            'password.letters' => 'A senha deve conter pelo menos uma letra.',
+            'password.numbers' => 'A senha deve conter pelo menos um número.',
+        ]);
+
+        if (! $this->verifyRecaptcha($request)) {
+            return back()->withInput($request->only('email'))
+                ->withErrors(['recaptcha' => 'Confirme a verificação anti-robô (reCAPTCHA) para continuar.']);
+        }
+
+        $email = Str::lower(trim($validated['email']));
+        $user = User::where('email', $email)->first();
+
+        if ($user && $user->is_blocked) {
+            return back()->withInput($request->only('email'))
+                ->with('error', 'Sua conta foi suspensa. Entre em contato com o suporte da loja.');
+        }
+
+        $status = PasswordBroker::reset(
+            [
+                'email' => $email,
+                'password' => $validated['password'],
+                'password_confirmation' => $request->input('password_confirmation'),
+                'token' => $validated['token'],
+            ],
+            function (User $user, string $password): void {
+                $user->forceFill([
+                    'password' => $password,
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                event(new PasswordReset($user));
+            }
+        );
+
+        if ($status === PasswordBroker::PASSWORD_RESET) {
+            return redirect()->route('login')
+                ->with('success', 'Senha redefinida com sucesso! Faça login com sua nova senha.');
+        }
+
+        return back()->withInput($request->only('email'))
+            ->withErrors(['email' => 'Link de redefinição inválido ou expirado. Solicite um novo link.']);
     }
 
     private function verifyRecaptcha(Request $request): bool

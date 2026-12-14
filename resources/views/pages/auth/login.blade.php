@@ -1,5 +1,14 @@
 <x-layouts.app title="Entrar na Conta — KN Cosméticos">
     <x-store.auth-card title="Acesse sua Conta" subtitle="Acompanhe seus pedidos e compre com agilidade">
+        @if (session('success'))
+            <div class="mb-4 flex items-start gap-2.5 bg-[#F2FBF5] border border-[#B7E4C7] text-[#1E6B3A] rounded-lg p-3.5 text-xs leading-relaxed">
+                <svg class="w-4 h-4 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+
         @if (session('error'))
             <div class="mb-4 flex items-start gap-2.5 bg-[#FDF2F2] border border-[#F5C2C2] text-[#A33B3B] rounded-lg p-3.5 text-xs leading-relaxed">
                 <svg class="w-4 h-4 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

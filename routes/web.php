@@ -42,6 +42,9 @@ Route::middleware('guest')->group(function () {
     Route::get('/cadastro', [AuthController::class, 'register'])->name('register');
     Route::post('/cadastro', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
     Route::get('/recuperar-senha', [AuthController::class, 'forgotPassword'])->name('password.request');
+    Route::post('/recuperar-senha', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/redefinir-senha/{token}', [AuthController::class, 'resetPassword'])->name('password.reset');
+    Route::post('/redefinir-senha', [AuthController::class, 'updatePassword'])->middleware('throttle:5,1')->name('password.update');
 });
 
 Route::get('/email/verificar/{id}/{hash}', [AuthController::class, 'verifyEmail'])
