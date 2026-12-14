@@ -19,6 +19,8 @@
                 var btn = document.getElementById(@json($buttonId));
                 if (btn) {
                     btn.disabled = !enabled;
+                    btn.style.opacity = enabled ? '' : '0.45';
+                    btn.style.cursor = enabled ? '' : 'not-allowed';
                 }
             }
 
@@ -30,10 +32,17 @@
                 setSubmitEnabled(false);
             };
 
-            window.addEventListener('pageshow', function () {
+            function syncInitialState() {
                 var verified = typeof grecaptcha !== 'undefined' && grecaptcha.getResponse && grecaptcha.getResponse().length > 0;
                 setSubmitEnabled(verified);
-            });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', syncInitialState);
+            } else {
+                syncInitialState();
+            }
+            window.addEventListener('pageshow', syncInitialState);
         })();
     </script>
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
