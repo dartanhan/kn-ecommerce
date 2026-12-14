@@ -1,54 +1,60 @@
-<form method="POST" action="{{ route('checkout.store') }}" novalidate
-     x-data="{ 
-        step: 1, 
-        cepLoading: false, 
-        cepFilled: true,
-        paymentMethod: '{{ old('payment_method', 'pix') }}',
-        deliveryType: '{{ old('delivery_type', 'ENTREGA_ECOMMERCE') }}',
-        shippingOptions: @json(app(\App\Services\ShippingService::class)->optionsForCep(old('cep', auth()->user()?->address_zip ?? '01418-100'))),
-        cep: '{{ old('cep', auth()->user()?->address_zip ?? '01418-100') }}',
-        rua: '{{ old('rua', auth()->user()?->address_street ?? 'Alameda Santos') }}',
-        bairro: '{{ old('bairro', auth()->user()?->address_neighborhood ?? 'Cerqueira César') }}',
-        cidade: '{{ old('cidade', auth()->user()?->address_city ?? 'São Paulo') }}',
-        uf: '{{ old('uf', auth()->user()?->address_state ?? 'SP') }}',
-        selectShipping(code) {
-            this.deliveryType = code;
-            const opt = this.shippingOptions.find(o => o.code === code) || this.shippingOptions[this.shippingOptions.length - 1];
-            if (opt) {
-                window.dispatchEvent(new CustomEvent('shipping-changed', { detail: opt }));
-            }
-        },
-        init() {
-            this.selectShipping(this.deliveryType);
-        },
-        async lookupCep() {
-            const digits = (this.cep || '').replace(/\D/g, '').slice(0, 8);
-            this.cep = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits;
-            if (digits.length !== 8) return;
-            this.cepLoading = true;
-            try {
-                const res = await fetch(`{{ route('shipping.simulate') }}?cep=${encodeURIComponent(digits)}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.address && !data.address.erro) {
-                        this.rua = data.address.logradouro || this.rua;
-                        this.bairro = data.address.bairro || this.bairro;
-                        this.cidade = data.address.localidade || this.cidade;
-                        this.uf = data.address.uf || this.uf;
-                        this.cepFilled = true;
-                    }
-                    if (Array.isArray(data.options) && data.options.length) {
-                        this.shippingOptions = data.options;
-                        const exists = this.shippingOptions.some(o => o.code === this.deliveryType);
-                        this.selectShipping(exists ? this.deliveryType : this.shippingOptions[this.shippingOptions.length - 1].code);
-                    }
+<script>
+    window.knCheckoutForm = function () {
+        return {
+            step: 1,
+            cepLoading: false,
+            cepFilled: true,
+            paymentMethod: @js(old('payment_method', 'pix')),
+            deliveryType: @js(old('delivery_type', 'ENTREGA_ECOMMERCE')),
+            shippingOptions: @js(app(\App\Services\ShippingService::class)->optionsForCep(old('cep', auth()->user()?->address_zip ?? '01418-100'))),
+            cep: @js(old('cep', auth()->user()?->address_zip ?? '01418-100')),
+            rua: @js(old('rua', auth()->user()?->address_street ?? 'Alameda Santos')),
+            bairro: @js(old('bairro', auth()->user()?->address_neighborhood ?? 'Cerqueira César')),
+            cidade: @js(old('cidade', auth()->user()?->address_city ?? 'São Paulo')),
+            uf: @js(old('uf', auth()->user()?->address_state ?? 'SP')),
+            selectShipping(code) {
+                this.deliveryType = code;
+                const opt = this.shippingOptions.find(o => o.code === code) || this.shippingOptions[this.shippingOptions.length - 1];
+                if (opt) {
+                    window.dispatchEvent(new CustomEvent('shipping-changed', { detail: opt }));
                 }
-            } finally {
-                this.cepLoading = false;
+            },
+            init() {
+                this.selectShipping(this.deliveryType);
+            },
+            async lookupCep() {
+                const digits = (this.cep || '').replace(/\D/g, '').slice(0, 8);
+                this.cep = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits;
+                if (digits.length !== 8) return;
+                this.cepLoading = true;
+                try {
+                    const res = await fetch(@js(route('shipping.simulate')) + '?cep=' + encodeURIComponent(digits));
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.address && !data.address.erro) {
+                            this.rua = data.address.logradouro || this.rua;
+                            this.bairro = data.address.bairro || this.bairro;
+                            this.cidade = data.address.localidade || this.cidade;
+                            this.uf = data.address.uf || this.uf;
+                            this.cepFilled = true;
+                        }
+                        if (Array.isArray(data.options) && data.options.length) {
+                            this.shippingOptions = data.options;
+                            const exists = this.shippingOptions.some(o => o.code === this.deliveryType);
+                            this.selectShipping(exists ? this.deliveryType : this.shippingOptions[this.shippingOptions.length - 1].code);
+                        }
+                    }
+                } finally {
+                    this.cepLoading = false;
+                }
             }
-        }
-     }" 
-     class="space-y-8">
+        };
+    };
+</script>
+
+<form method="POST" action="{{ route('checkout.store') }}" novalidate
+      x-data="knCheckoutForm()"
+      class="space-y-8">
     @csrf
     <input type="hidden" name="payment_method" :value="paymentMethod">
     <input type="hidden" name="delivery_type" :value="deliveryType">
