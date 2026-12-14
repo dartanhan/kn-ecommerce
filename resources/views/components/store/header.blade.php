@@ -146,8 +146,9 @@
         </div>
     @endunless
 
-    <!-- Mobile Drawer Navigation -->
-    <div x-show="mobileMenuOpen" 
+    <!-- Mobile Drawer Navigation (teleported to body to escape header backdrop-blur containing block) -->
+    <template x-teleport="body">
+        <div x-show="mobileMenuOpen" 
          x-transition:enter="transition-opacity ease-linear duration-200"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -208,4 +209,5 @@
             </div>
         </div>
     </div>
+    </template>
 </header>
