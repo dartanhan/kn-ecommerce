@@ -148,7 +148,7 @@ class CatalogService
     {
         return self::buildProductsQuery($filters)
             ->paginate($perPage)
-            ->withQueryString()
+            ->appends(request()->except('partial'))
             ->through(fn (Product $product) => self::formatProduct($product));
     }
 
