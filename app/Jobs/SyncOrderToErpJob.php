@@ -48,6 +48,7 @@ class SyncOrderToErpJob implements ShouldQueue
                 'bairro' => $addr['bairro'] ?? null,
                 'cidade' => $addr['cidade'] ?? null,
                 'estado' => $addr['uf'] ?? null,
+                'observacoes' => $addr['observacoes'] ?? ($addr['complemento'] ?? null),
             ],
             'itens' => $order->items->map(fn ($item) => [
                 'sku' => $item->sku,

@@ -31,6 +31,7 @@ class CheckoutController extends Controller
             'cep' => ['required', 'string', 'max:12'],
             'rua' => ['required', 'string', 'max:255'],
             'numero' => ['required', 'string', 'max:30'],
+            'observacoes' => ['nullable', 'string', 'max:500'],
             'complemento' => ['nullable', 'string', 'max:120'],
             'bairro' => ['required', 'string', 'max:120'],
             'cidade' => ['required', 'string', 'max:120'],

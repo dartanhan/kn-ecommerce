@@ -66,7 +66,7 @@ class OrderCheckoutService
                     'cep' => $customerData['cep'],
                     'rua' => $customerData['rua'],
                     'numero' => $customerData['numero'],
-                    'complemento' => $customerData['complemento'] ?? '',
+                    'observacoes' => $customerData['observacoes'] ?? ($customerData['complemento'] ?? ''),
                     'bairro' => $customerData['bairro'],
                     'cidade' => $customerData['cidade'],
                     'uf' => $customerData['uf'],
@@ -195,6 +195,7 @@ class OrderCheckoutService
                 'bairro' => $addr['bairro'] ?? null,
                 'cidade' => $addr['cidade'] ?? null,
                 'estado' => $addr['uf'] ?? null,
+                'observacoes' => $addr['observacoes'] ?? ($addr['complemento'] ?? null),
             ],
             'itens' => $erpItems->map(fn ($item) => [
                 'sku' => $item['sku'],

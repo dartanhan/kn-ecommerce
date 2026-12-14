@@ -3,15 +3,15 @@
         return {
             step: 1,
             cepLoading: false,
-            cepFilled: true,
+            cepFilled: {{ old('cep', auth()->user()?->address_zip ?? '') !== '' ? 'true' : 'false' }},
             paymentMethod: @js(old('payment_method', 'pix')),
             deliveryType: @js(old('delivery_type', 'ENTREGA_ECOMMERCE')),
-            shippingOptions: @js(app(\App\Services\ShippingService::class)->optionsForCep(old('cep', auth()->user()?->address_zip ?? '01418-100'))),
-            cep: @js(old('cep', auth()->user()?->address_zip ?? '01418-100')),
-            rua: @js(old('rua', auth()->user()?->address_street ?? 'Alameda Santos')),
-            bairro: @js(old('bairro', auth()->user()?->address_neighborhood ?? 'Cerqueira César')),
-            cidade: @js(old('cidade', auth()->user()?->address_city ?? 'São Paulo')),
-            uf: @js(old('uf', auth()->user()?->address_state ?? 'SP')),
+            shippingOptions: @json(app(\App\Services\ShippingService::class)->optionsForCep(old('cep', auth()->user()?->address_zip ?? ''))),
+            cep: @js(old('cep', auth()->user()?->address_zip ?? '')),
+            rua: @js(old('rua', auth()->user()?->address_street ?? '')),
+            bairro: @js(old('bairro', auth()->user()?->address_neighborhood ?? '')),
+            cidade: @js(old('cidade', auth()->user()?->address_city ?? '')),
+            uf: @js(old('uf', auth()->user()?->address_state ?? '')),
             selectShipping(code) {
                 this.deliveryType = code;
                 const opt = this.shippingOptions.find(o => o.code === code) || this.shippingOptions[this.shippingOptions.length - 1];
@@ -119,11 +119,11 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">CPF / CNPJ *</label>
-                    <input type="text" name="customer_document" required value="{{ old('customer_document', auth()->user()?->document ?? '382.910.448-21') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="customer_document" required value="{{ old('customer_document', auth()->user()?->document ?? '') }}" placeholder="000.000.000-00" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Telefone / WhatsApp *</label>
-                    <input type="tel" name="customer_phone" required value="{{ old('customer_phone', auth()->user()?->phone ?? '(11) 98765-4321') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="tel" name="customer_phone" required value="{{ old('customer_phone', auth()->user()?->phone ?? '') }}" placeholder="(21) 99999-9999" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
             </div>
         </div>
@@ -149,13 +149,9 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Número *</label>
-                    <input type="text" name="numero" required value="{{ old('numero', '1200') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                    <input type="text" name="numero" required value="{{ old('numero', auth()->user()?->address_number ?? '') }}" placeholder="Ex: 1200" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Complemento</label>
-                    <input type="text" name="complemento" value="{{ old('complemento', 'Apto 82') }}" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
-                </div>
-                <div>
+                <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Bairro *</label>
                     <input type="text" name="bairro" required x-model="bairro" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
@@ -166,6 +162,10 @@
                 <div>
                     <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Estado (UF) *</label>
                     <input type="text" name="uf" required maxlength="4" x-model="uf" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
+                </div>
+                <div class="sm:col-span-3">
+                    <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Observações / Ponto de Referência</label>
+                    <input type="text" name="observacoes" value="{{ old('observacoes', auth()->user()?->address_complement ?? '') }}" maxlength="500" placeholder="Ex: Apto 82, casa dos fundos, próximo ao mercado..." class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#7A1F3D]">
                 </div>
             </div>
 

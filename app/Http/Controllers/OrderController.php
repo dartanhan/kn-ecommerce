@@ -70,7 +70,7 @@ class OrderController extends Controller
                 'name' => $model->customer_name,
                 'email' => $model->customer_email,
                 'phone' => $model->customer_phone ?? '',
-                'address' => trim(($addr['rua'] ?? '') . ', ' . ($addr['numero'] ?? '') . (! empty($addr['complemento']) ? ' - ' . $addr['complemento'] : '')),
+                'address' => trim(($addr['rua'] ?? '') . ', ' . ($addr['numero'] ?? '') . (! empty($addr['observacoes'] ?? $addr['complemento'] ?? '') ? ' - ' . ($addr['observacoes'] ?? $addr['complemento']) : '')),
                 'neighborhood' => $addr['bairro'] ?? '',
                 'city' => $addr['cidade'] ?? '',
                 'state' => $addr['uf'] ?? '',
