@@ -33,7 +33,7 @@
         <!-- Main Layout with Sidebar and Grid -->
         <div class="flex gap-8 items-start pt-4">
             <!-- Desktop Filters Sidebar -->
-            <div class="hidden lg:block lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto shrink-0">
+            <div class="hidden lg:block lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto no-scrollbar shrink-0">
                 <x-store.filter-sidebar :categories="$categories" :subcategories="$subcategories ?? []" :filters="$filters" />
             </div>
 
