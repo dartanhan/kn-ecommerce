@@ -61,7 +61,8 @@ class AccountController extends Controller
                     ->orWhere('customer_email', $user->email);
             })
             ->latest('id')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('pages.account.orders', compact('orders'));
     }
