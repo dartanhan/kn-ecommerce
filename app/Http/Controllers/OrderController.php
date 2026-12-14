@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Services\CatalogService;
 use App\Services\Erp\ErpClient;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -89,14 +90,19 @@ class OrderController extends Controller
                 ['label' => 'Pedido Recebido', 'completed' => true, 'date' => $model->created_at?->format('d/m H:i') ?? ''],
                 ['label' => 'Pagamento Confirmado', 'completed' => $model->status === 'pago', 'date' => $model->paid_at?->format('d/m H:i') ?? ''],
                 ['label' => 'Integrado ao ERP', 'completed' => $model->erp_sync_status === 'synced', 'date' => $model->erp_codigo ? "ERP {$model->erp_codigo}" : 'Em fila'],
-                ['label' => 'Pronto para Envio', 'completed' => false, 'date' => 'Em separação'],
+                [
+                    'label' => in_array($model->delivery_type, ['RETIRADA', 'MOTO UBER'], true) ? 'Pronto para Retirada' : 'Pronto para Envio',
+                    'completed' => $model->dispatched_at !== null,
+                    'date' => $model->dispatched_at ? $model->dispatched_at->format('d/m H:i') : 'Em separação',
+                ],
             ],
         ];
     }
 
     private function syncStatusFromErp(Order $model): void
     {
-        if ($model->status !== 'aguardando_pagamento' || $model->erp_sync_status !== 'synced' || empty($model->codigo_origem)) {
+        $needsSync = $model->status === 'aguardando_pagamento' || $model->dispatched_at === null;
+        if (! $needsSync || $model->erp_sync_status !== 'synced' || empty($model->codigo_origem)) {
             return;
         }
 
@@ -106,12 +112,15 @@ class OrderController extends Controller
                 $erpData = $resp->json('data', []);
                 $isPaid = (bool) ($erpData['paid'] ?? false);
                 $updates = [];
-                if ($isPaid) {
+                if ($isPaid && $model->status !== 'pago') {
                     $updates['status'] = 'pago';
                     $updates['paid_at'] = $model->paid_at ?? now();
                 }
                 if (! empty($erpData['pagamento_url']) && $model->payment_url !== $erpData['pagamento_url']) {
                     $updates['payment_url'] = $erpData['pagamento_url'];
+                }
+                if (! empty($erpData['despachado_em']) && $model->dispatched_at === null) {
+                    $updates['dispatched_at'] = Carbon::parse($erpData['despachado_em']);
                 }
                 if (! empty($updates)) {
                     $model->update($updates);

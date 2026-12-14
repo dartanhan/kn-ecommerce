@@ -30,6 +30,7 @@ class Order extends Model
         'shipping_cost',
         'total',
         'paid_at',
+        'dispatched_at',
     ];
 
     protected function casts(): array
@@ -42,6 +43,7 @@ class Order extends Model
             'shipping_cost' => 'float',
             'total' => 'float',
             'paid_at' => 'datetime',
+            'dispatched_at' => 'datetime',
         ];
     }
 
