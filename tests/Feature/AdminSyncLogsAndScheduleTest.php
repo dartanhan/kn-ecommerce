@@ -64,4 +64,40 @@ class AdminSyncLogsAndScheduleTest extends TestCase
             'status' => 'success',
         ]);
     }
+
+    public function test_sync_logs_keep_cyclic_retention_limits(): void
+    {
+        for ($i = 1; $i <= 35; $i++) {
+            ErpSyncLog::create([
+                'entity' => 'stock',
+                'direction' => 'erp_to_ecom',
+                'status' => 'success',
+                'records_processed' => $i,
+                'records_failed' => 0,
+                'message' => "Sucesso #{$i}",
+                'started_at' => now(),
+                'finished_at' => now(),
+            ]);
+        }
+
+        for ($i = 1; $i <= 55; $i++) {
+            ErpSyncLog::create([
+                'entity' => 'stock',
+                'direction' => 'erp_to_ecom',
+                'status' => $i % 2 === 0 ? 'failed' : 'partial',
+                'records_processed' => 0,
+                'records_failed' => $i,
+                'message' => "Falha #{$i}",
+                'started_at' => now(),
+                'finished_at' => now(),
+            ]);
+        }
+
+        $this->assertSame(ErpSyncLog::MAX_SUCCESS_LOGS, ErpSyncLog::where('status', 'success')->count());
+        $this->assertSame(ErpSyncLog::MAX_ISSUE_LOGS, ErpSyncLog::where('status', '!=', 'success')->count());
+        $this->assertDatabaseMissing('erp_sync_logs', ['message' => 'Sucesso #1']);
+        $this->assertDatabaseHas('erp_sync_logs', ['message' => 'Sucesso #35']);
+        $this->assertDatabaseMissing('erp_sync_logs', ['message' => 'Falha #1']);
+        $this->assertDatabaseHas('erp_sync_logs', ['message' => 'Falha #55']);
+    }
 }
