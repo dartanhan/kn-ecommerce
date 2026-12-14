@@ -37,6 +37,23 @@ class CheckoutController extends Controller
             'uf' => ['required', 'string', 'max:4'],
             'delivery_type' => ['nullable', 'in:RETIRADA,MOTO UBER,MOTOBOY LOJA,ENTREGA_ECOMMERCE'],
             'payment_method' => ['required', 'in:pix,card'],
+        ], [
+            'customer_email.required' => 'Informe seu e-mail.',
+            'customer_email.email' => 'Informe um endereço de e-mail válido.',
+            'customer_name.required' => 'Informe seu nome completo.',
+            'customer_name.min' => 'Informe seu nome completo.',
+            'customer_name.regex' => 'Informe nome e sobrenome.',
+            'customer_document.required' => 'Informe seu CPF ou CNPJ.',
+            'customer_phone.required' => 'Informe seu telefone ou WhatsApp.',
+            'cep.required' => 'Informe o CEP de entrega.',
+            'rua.required' => 'Informe o logradouro (rua/avenida).',
+            'numero.required' => 'Informe o número do endereço.',
+            'bairro.required' => 'Informe o bairro.',
+            'cidade.required' => 'Informe a cidade.',
+            'uf.required' => 'Informe o estado (UF).',
+            'delivery_type.in' => 'Tipo de entrega inválido.',
+            'payment_method.required' => 'Selecione a forma de pagamento.',
+            'payment_method.in' => 'Forma de pagamento inválida.',
         ]);
 
         $cart = $cartService->getCart();
