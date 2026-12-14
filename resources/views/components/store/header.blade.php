@@ -137,12 +137,14 @@
         </div>
     </div>
 
-    <!-- Category Navigation Bar (Desktop) -->
-    <div class="hidden lg:block border-t border-[#E6DED6] bg-white">
-        <div class="kn-container">
-            <x-store.category-nav />
+    @unless (request()->routeIs('login', 'register', 'password.*', 'verification.*'))
+        <!-- Category Navigation Bar (Desktop) -->
+        <div class="hidden lg:block border-t border-[#E6DED6] bg-white">
+            <div class="kn-container">
+                <x-store.category-nav />
+            </div>
         </div>
-    </div>
+    @endunless
 
     <!-- Mobile Drawer Navigation -->
     <div x-show="mobileMenuOpen" 
