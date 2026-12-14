@@ -76,3 +76,4 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
 // 7. Pedido Concluído e Acompanhamento
 Route::get('/pedido/concluido', [OrderController::class, 'completed'])->name('order.completed');
 Route::get('/pedido/acompanhamento', [OrderController::class, 'tracking'])->name('order.tracking');
+Route::get('/pedido/status/{code}', [OrderController::class, 'status'])->name('order.status');

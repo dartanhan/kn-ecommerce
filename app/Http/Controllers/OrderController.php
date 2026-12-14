@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Services\CatalogService;
 use App\Services\Erp\ErpClient;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -22,6 +23,19 @@ class OrderController extends Controller
         return view('pages.order-tracking', compact('order'));
     }
 
+    public function status(string $code): JsonResponse
+    {
+        $model = Order::where('code', $code)->firstOrFail();
+        $this->syncStatusFromErp($model);
+
+        return response()->json([
+            'code' => $model->code,
+            'status' => $model->status,
+            'paid' => $model->status === 'pago',
+            'payment_url' => $model->payment_url,
+        ]);
+    }
+
     private function resolveOrder(Request $request): array
     {
         $code = (string) ($request->query('code') ?: session('last_order_code', ''));
@@ -34,29 +48,7 @@ class OrderController extends Controller
             return CatalogService::getMockOrder();
         }
 
-        if ($model->status === 'aguardando_pagamento' && $model->erp_sync_status === 'synced' && ! empty($model->codigo_origem)) {
-            try {
-                $resp = app(ErpClient::class)->getSale($model->codigo_origem);
-                if ($resp->successful()) {
-                    $erpData = $resp->json('data', []);
-                    $isPaid = (bool) ($erpData['paid'] ?? false);
-                    $updates = [];
-                    if ($isPaid) {
-                        $updates['status'] = 'pago';
-                        $updates['paid_at'] = $model->paid_at ?? now();
-                    }
-                    if (! empty($erpData['pagamento_url']) && $model->payment_url !== $erpData['pagamento_url']) {
-                        $updates['payment_url'] = $erpData['pagamento_url'];
-                    }
-                    if (! empty($updates)) {
-                        $model->update($updates);
-                        $model->refresh();
-                    }
-                }
-            } catch (Throwable) {
-                // Mantém estado local caso o ERP oscile na consulta.
-            }
-        }
+        $this->syncStatusFromErp($model);
 
         $addr = $model->shipping_address ?? [];
 
@@ -100,5 +92,34 @@ class OrderController extends Controller
                 ['label' => 'Pronto para Envio', 'completed' => false, 'date' => 'Em separação'],
             ],
         ];
+    }
+
+    private function syncStatusFromErp(Order $model): void
+    {
+        if ($model->status !== 'aguardando_pagamento' || $model->erp_sync_status !== 'synced' || empty($model->codigo_origem)) {
+            return;
+        }
+
+        try {
+            $resp = app(ErpClient::class)->getSale($model->codigo_origem);
+            if ($resp->successful()) {
+                $erpData = $resp->json('data', []);
+                $isPaid = (bool) ($erpData['paid'] ?? false);
+                $updates = [];
+                if ($isPaid) {
+                    $updates['status'] = 'pago';
+                    $updates['paid_at'] = $model->paid_at ?? now();
+                }
+                if (! empty($erpData['pagamento_url']) && $model->payment_url !== $erpData['pagamento_url']) {
+                    $updates['payment_url'] = $erpData['pagamento_url'];
+                }
+                if (! empty($updates)) {
+                    $model->update($updates);
+                    $model->refresh();
+                }
+            }
+        } catch (Throwable) {
+            // Mantém estado local caso o ERP oscile na consulta.
+        }
     }
 }

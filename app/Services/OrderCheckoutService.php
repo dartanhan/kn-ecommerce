@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\SyncOrderToErpJob;
+use App\Mail\OrderCreatedMail;
 use App\Models\ErpSyncLog;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -10,6 +11,8 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Erp\ErpClient;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -99,8 +102,15 @@ class OrderCheckoutService
         });
 
         $this->syncOrderToErp($order, $resolvedItems);
+        $order->refresh()->load('items');
 
-        return $order->fresh('items');
+        try {
+            Mail::to($order->customer_email)->send(new OrderCreatedMail($order));
+        } catch (Throwable $eMail) {
+            Log::warning("Falha ao enviar e-mail de resumo do pedido {$order->code}: " . $eMail->getMessage());
+        }
+
+        return $order;
     }
 
     private function resolveAndValidateItems(array $cartItems): array

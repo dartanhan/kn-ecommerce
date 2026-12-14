@@ -83,4 +83,39 @@
             </div>
         </div>
     </div>
+
+    @if (! $isPaid && ! empty($order['code']))
+        <script>
+            (function () {
+                var statusUrl = @json(route('order.status', ['code' => $order['code']]));
+                var checking = false;
+
+                function checkPaymentStatus() {
+                    if (checking) return;
+                    checking = true;
+
+                    fetch(statusUrl, {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        cache: 'no-store'
+                    })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) {
+                        if (data && data.paid) {
+                            window.location.reload();
+                        }
+                    })
+                    .catch(function () {})
+                    .finally(function () { checking = false; });
+                }
+
+                setInterval(checkPaymentStatus, 4000);
+                window.addEventListener('focus', checkPaymentStatus);
+                document.addEventListener('visibilitychange', function () {
+                    if (document.visibilityState === 'visible') {
+                        checkPaymentStatus();
+                    }
+                });
+            })();
+        </script>
+    @endif
 </x-layouts.app>
