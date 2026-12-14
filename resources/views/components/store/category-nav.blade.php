@@ -1,4 +1,4 @@
-<nav class="flex items-center space-x-8 overflow-x-auto py-3 no-scrollbar text-sm" aria-label="Navegação de Categorias">
+<nav class="flex flex-wrap items-center gap-x-6 gap-y-2 py-2.5 text-[13px]" aria-label="Navegação de Categorias">
     <a href="{{ route('catalog.index') }}" 
        class="font-semibold text-[#1C1412] hover:text-[#7A1F3D] pb-1 border-b-2 {{ request()->routeIs('catalog.index') && !request()->has('categoria') ? 'border-[#7A1F3D] text-[#7A1F3D]' : 'border-transparent' }} whitespace-nowrap transition-colors">
         Todos os Produtos

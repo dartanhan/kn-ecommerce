@@ -25,8 +25,8 @@
             </div>
         </div>
 
-        <!-- Quick Category Pills -->
-        <div class="py-4">
+        <!-- Quick Category Pills (apenas mobile, no desktop já há menu superior + sidebar) -->
+        <div class="py-3 lg:hidden">
             <x-store.category-pills :categories="$categories" :activeSlug="$category['slug']" />
         </div>
 
