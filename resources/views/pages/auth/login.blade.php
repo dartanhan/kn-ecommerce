@@ -42,15 +42,11 @@
                 <label for="remember" class="text-xs text-[#6B5F5A] cursor-pointer">Lembrar meus dados</label>
             </div>
 
-            @if (config('services.recaptcha.site_key'))
-                <div class="pt-1">
-                    <div class="g-recaptcha" data-sitekey="{{ config('services.recaptcha.site_key') }}"></div>
-                </div>
-                <script src="https://www.google.com/recaptcha/api.js" async defer></script>
-            @endif
+            <x-store.recaptcha button-id="btn-login-submit" />
 
-            <button type="submit" data-loading-text="Entrando..."
-                    class="w-full py-3 bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold text-sm rounded-lg shadow transition-colors flex items-center justify-center gap-2">
+            <button id="btn-login-submit" type="submit" data-loading-text="Entrando..."
+                    @disabled(config('services.recaptcha.site_key'))
+                    class="w-full py-3 bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold text-sm rounded-lg shadow transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#7A1F3D]">
                 Entrar no E-commerce
             </button>
         </form>

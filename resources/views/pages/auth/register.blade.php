@@ -59,15 +59,11 @@
                 </div>
             </div>
 
-            @if (config('services.recaptcha.site_key'))
-                <div class="pt-1 flex justify-center">
-                    <div class="g-recaptcha" data-sitekey="{{ config('services.recaptcha.site_key') }}"></div>
-                </div>
-                <script src="https://www.google.com/recaptcha/api.js" async defer></script>
-            @endif
+            <x-store.recaptcha button-id="btn-register-submit" wrapper-class="pt-1 flex justify-center" />
 
-            <button type="submit" data-loading-text="Criando conta..."
-                    class="w-full py-3 bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold text-sm rounded-lg shadow transition-colors mt-2 flex items-center justify-center gap-2">
+            <button id="btn-register-submit" type="submit" data-loading-text="Criando conta..."
+                    @disabled(config('services.recaptcha.site_key'))
+                    class="w-full py-3 bg-[#7A1F3D] hover:bg-[#5E1730] text-white font-semibold text-sm rounded-lg shadow transition-colors mt-2 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#7A1F3D]">
                 Concluir Cadastro
             </button>
         </form>
