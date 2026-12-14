@@ -28,17 +28,26 @@ class SyncOrderToErpJob implements ShouldQueue
             return;
         }
 
+        $addr = $order->shipping_address ?? [];
         $payload = [
             'codigo_origem' => $order->codigo_origem,
             'tipo_entrega' => $order->delivery_type,
             'valor_entrega' => (float) $order->shipping_cost,
             'pagamento_metodo' => strtoupper($order->payment_method),
+            'operadora_financeira' => $order->payment_provider ?: 'infinitepay',
+            'gerar_link_pagamento' => true,
             'desconto' => (float) $order->discount,
             'cliente' => [
                 'nome' => $order->customer_name,
                 'cpf_cnpj' => $order->customer_document,
                 'email' => $order->customer_email,
                 'telefone' => $order->customer_phone,
+                'cep' => $addr['cep'] ?? null,
+                'endereco' => $addr['rua'] ?? null,
+                'numero' => $addr['numero'] ?? null,
+                'bairro' => $addr['bairro'] ?? null,
+                'cidade' => $addr['cidade'] ?? null,
+                'estado' => $addr['uf'] ?? null,
             ],
             'itens' => $order->items->map(fn ($item) => [
                 'sku' => $item->sku,
@@ -56,6 +65,7 @@ class SyncOrderToErpJob implements ShouldQueue
                 'erp_venda_id' => $data['venda_id'] ?? null,
                 'erp_codigo' => $data['codigo'] ?? null,
                 'erp_sync_status' => 'synced',
+                'payment_url' => $data['pagamento_url'] ?? $order->payment_url,
             ]);
 
             ErpSyncLog::create([

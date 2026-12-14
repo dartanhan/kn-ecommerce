@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Services\CatalogService;
+use App\Services\Erp\ErpClient;
 use Illuminate\Http\Request;
+use Throwable;
 
 class OrderController extends Controller
 {
@@ -30,6 +32,30 @@ class OrderController extends Controller
 
         if (! $model) {
             return CatalogService::getMockOrder();
+        }
+
+        if ($model->status === 'aguardando_pagamento' && $model->erp_sync_status === 'synced' && ! empty($model->codigo_origem)) {
+            try {
+                $resp = app(ErpClient::class)->getSale($model->codigo_origem);
+                if ($resp->successful()) {
+                    $erpData = $resp->json('data', []);
+                    $isPaid = (bool) ($erpData['paid'] ?? false);
+                    $updates = [];
+                    if ($isPaid) {
+                        $updates['status'] = 'pago';
+                        $updates['paid_at'] = $model->paid_at ?? now();
+                    }
+                    if (! empty($erpData['pagamento_url']) && $model->payment_url !== $erpData['pagamento_url']) {
+                        $updates['payment_url'] = $erpData['pagamento_url'];
+                    }
+                    if (! empty($updates)) {
+                        $model->update($updates);
+                        $model->refresh();
+                    }
+                }
+            } catch (Throwable) {
+                // Mantém estado local caso o ERP oscile na consulta.
+            }
         }
 
         $addr = $model->shipping_address ?? [];
@@ -62,6 +88,10 @@ class OrderController extends Controller
             'shipping' => (float) $model->shipping_cost,
             'total' => (float) $model->total,
             'payment_method' => $model->payment_method === 'PIX' ? 'PIX (Confirmação Imediata)' : 'Cartão de Crédito',
+            'payment_provider' => $model->payment_provider ?? 'infinitepay',
+            'payment_provider_label' => ($model->payment_provider ?? 'infinitepay') === 'mercadopago' ? 'MercadoPago' : 'InfinitePay',
+            'payment_url' => $model->payment_url,
+            'delivery_type' => $model->delivery_type,
             'status' => $model->status,
             'steps' => [
                 ['label' => 'Pedido Recebido', 'completed' => true, 'date' => $model->created_at?->format('d/m H:i') ?? ''],

@@ -29,21 +29,24 @@ class ShippingService
                 'eta' => 'Pronto no mesmo dia',
                 'price' => 0.0,
             ],
-            [
+        ];
+
+        if (strlen($digits) === 8 && $digits >= '20000000' && $digits <= '28999999') {
+            $options[] = [
                 'code' => 'MOTO UBER',
                 'label' => 'Uber Moto / App (Cliente solicita)',
-                'description' => 'Separação na loja; você solicita o Uber Moto para retirar',
+                'description' => 'Separação na loja; você solicita o Uber Moto após confirmação',
                 'eta' => 'Retirada após confirmação',
                 'price' => 0.0,
-            ],
-        ];
+            ];
+        }
 
         $zone = $this->matchMotoboyZone($digits);
         if ($zone !== null) {
             $options[] = [
                 'code' => 'MOTOBOY LOJA',
                 'label' => 'Motoboy da Loja',
-                'description' => "Entrega local — {$zone['label']}",
+                'description' => "Taxa a combinar conforme região/distância — {$zone['label']} (paga à parte na entrega)",
                 'eta' => (string) $zone['eta'],
                 'price' => (float) $zone['price'],
             ];

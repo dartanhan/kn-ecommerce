@@ -43,7 +43,7 @@ class ShippingOptionsTest extends TestCase
         $res = $this->getJson('/frete/simular?cep=01418100')->assertOk();
         $codes = array_column($res->json('options'), 'code');
 
-        $this->assertSame(['RETIRADA', 'MOTO UBER', 'ENTREGA_ECOMMERCE'], $codes);
+        $this->assertSame(['RETIRADA', 'ENTREGA_ECOMMERCE'], $codes);
     }
 
     public function test_simulate_rejects_invalid_cep(): void

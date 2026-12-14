@@ -42,7 +42,12 @@ class OrderCheckoutService
             }
             $subtotal = round($subtotal, 2);
             $shippingCost = round((float) $shippingOption['price'], 2);
-            $total = round($subtotal + $shippingCost, 2);
+            // Entrega é informativa/acertada à parte e não entra no total cobrado pelo gateway
+            $total = $subtotal;
+            $provider = strtolower((string) ($customerData['payment_provider'] ?? 'infinitepay'));
+            if (! in_array($provider, ['infinitepay', 'mercadopago'], true)) {
+                $provider = 'infinitepay';
+            }
 
             $code = 'KN-' . strtoupper(Str::random(5));
             $codigoOrigem = 'ECOM-' . now()->format('Y') . '-' . strtoupper(Str::random(6));
@@ -51,7 +56,7 @@ class OrderCheckoutService
                 'user_id' => auth()->id(),
                 'code' => $code,
                 'codigo_origem' => $codigoOrigem,
-                'status' => 'pago',
+                'status' => 'aguardando_pagamento',
                 'erp_sync_status' => 'pending',
                 'customer_name' => $customerData['customer_name'],
                 'customer_email' => $customerData['customer_email'],
@@ -68,11 +73,12 @@ class OrderCheckoutService
                 ],
                 'delivery_type' => $shippingOption['code'],
                 'payment_method' => strtoupper($customerData['payment_method'] === 'card' ? 'CARTAO_CREDITO' : 'PIX'),
+                'payment_provider' => $provider,
                 'subtotal' => $subtotal,
                 'discount' => 0,
                 'shipping_cost' => $shippingCost,
                 'total' => $total,
-                'paid_at' => now(),
+                'paid_at' => null,
             ]);
 
             foreach ($resolvedItems as $item) {
@@ -169,17 +175,26 @@ class OrderCheckoutService
             return;
         }
 
+        $addr = $order->shipping_address ?? [];
         $payload = [
             'codigo_origem' => $order->codigo_origem,
             'tipo_entrega' => $order->delivery_type,
             'valor_entrega' => (float) $order->shipping_cost,
             'pagamento_metodo' => $order->payment_method,
+            'operadora_financeira' => $order->payment_provider ?: 'infinitepay',
+            'gerar_link_pagamento' => true,
             'desconto' => (float) $order->discount,
             'cliente' => [
                 'nome' => $order->customer_name,
                 'cpf_cnpj' => $order->customer_document,
                 'email' => $order->customer_email,
                 'telefone' => $order->customer_phone,
+                'cep' => $addr['cep'] ?? null,
+                'endereco' => $addr['rua'] ?? null,
+                'numero' => $addr['numero'] ?? null,
+                'bairro' => $addr['bairro'] ?? null,
+                'cidade' => $addr['cidade'] ?? null,
+                'estado' => $addr['uf'] ?? null,
             ],
             'itens' => $erpItems->map(fn ($item) => [
                 'sku' => $item['sku'],
@@ -194,10 +209,15 @@ class OrderCheckoutService
 
             if ($response->successful()) {
                 $data = $response->json('data', []);
+                $erpStatus = strtolower((string) ($data['status'] ?? ''));
+                $isPaid = in_array($erpStatus, ['pago', 'finalizada', 'concluida'], true);
                 $order->update([
                     'erp_venda_id' => $data['venda_id'] ?? null,
                     'erp_codigo' => $data['codigo'] ?? null,
                     'erp_sync_status' => 'synced',
+                    'payment_url' => $data['pagamento_url'] ?? $order->payment_url,
+                    'status' => $isPaid ? 'pago' : $order->status,
+                    'paid_at' => $isPaid ? ($order->paid_at ?? now()) : $order->paid_at,
                 ]);
 
                 $this->decrementLocalStock($resolvedItems);

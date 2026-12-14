@@ -37,6 +37,7 @@ class CheckoutController extends Controller
             'uf' => ['required', 'string', 'max:4'],
             'delivery_type' => ['nullable', 'in:RETIRADA,MOTO UBER,MOTOBOY LOJA,ENTREGA_ECOMMERCE'],
             'payment_method' => ['required', 'in:pix,card'],
+            'payment_provider' => ['nullable', 'in:infinitepay,mercadopago'],
         ], [
             'customer_email.required' => 'Informe seu e-mail.',
             'customer_email.email' => 'Informe um endereço de e-mail válido.',

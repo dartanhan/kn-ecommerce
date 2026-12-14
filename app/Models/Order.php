@@ -23,6 +23,8 @@ class Order extends Model
         'shipping_address',
         'delivery_type',
         'payment_method',
+        'payment_provider',
+        'payment_url',
         'subtotal',
         'discount',
         'shipping_cost',

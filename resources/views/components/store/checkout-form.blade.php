@@ -215,14 +215,42 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-lg border border-[#E6DED6] p-6 kn-card-shadow">
-            <h3 class="font-display font-semibold text-lg text-[#1C1412] mb-4 flex items-center gap-2">
+        <div class="bg-white rounded-lg border border-[#E6DED6] p-6 kn-card-shadow" x-data="{ paymentProvider: @js(old('payment_provider', 'infinitepay')) }">
+            <h3 class="font-display font-semibold text-lg text-[#1C1412] mb-2 flex items-center gap-2">
                 <span class="text-[#B0894D]">03.</span>
-                <span>Forma de Pagamento</span>
+                <span>Pagamento dos Produtos</span>
             </h3>
+            <p class="text-xs text-[#6B5F5A] mb-4">
+                O link de pagamento cobra <strong class="text-[#1C1412]">somente o valor dos produtos</strong>. Qualquer taxa de entrega (Motoboy da Loja ou Uber Moto) é combinada/paga à parte.
+            </p>
 
+            <input type="hidden" name="payment_provider" :value="paymentProvider">
+
+            <label class="block text-xs font-semibold text-[#6B5F5A] mb-2">Escolha a operadora de pagamento</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                <button type="button"
+                        @click="paymentProvider = 'infinitepay'"
+                        class="p-4 rounded-lg border-2 text-left transition-all"
+                        :class="paymentProvider === 'infinitepay' ? 'border-[#7A1F3D] bg-[#F7F3EE]' : 'border-[#E6DED6] hover:border-[#B0894D]'">
+                    <div class="font-bold text-sm text-[#1C1412] flex items-center justify-between">
+                        <span>InfinitePay</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#EAF2ED] text-[#2F6B4F] font-semibold">Recomendado</span>
+                    </div>
+                    <div class="text-[11px] text-[#6B5F5A] mt-1">Pague com PIX ou Cartão no checkout seguro InfinitePay.</div>
+                </button>
+
+                <button type="button"
+                        @click="paymentProvider = 'mercadopago'"
+                        class="p-4 rounded-lg border-2 text-left transition-all"
+                        :class="paymentProvider === 'mercadopago' ? 'border-[#7A1F3D] bg-[#F7F3EE]' : 'border-[#E6DED6] hover:border-[#B0894D]'">
+                    <div class="font-bold text-sm text-[#1C1412]">MercadoPago</div>
+                    <div class="text-[11px] text-[#6B5F5A] mt-1">Pague com PIX, Cartão ou saldo MercadoPago.</div>
+                </button>
+            </div>
+
+            <label class="block text-xs font-semibold text-[#6B5F5A] mb-2">Como prefere pagar?</label>
             <!-- Payment Methods Toggle -->
-            <div class="grid grid-cols-2 gap-3 mb-6">
+            <div class="grid grid-cols-2 gap-3 mb-5">
                 <button type="button" 
                         @click="paymentMethod = 'pix'"
                         class="p-4 rounded-lg border-2 text-center transition-all"
@@ -241,43 +269,12 @@
                     <div class="font-bold text-sm text-[#1C1412] flex items-center justify-center gap-1.5">
                         <span>Cartão de Crédito</span>
                     </div>
-                    <div class="text-[11px] text-[#6B5F5A] mt-1">Até 6x sem juros</div>
+                    <div class="text-[11px] text-[#6B5F5A] mt-1">Parcelamento na operadora</div>
                 </button>
             </div>
 
-            <!-- PIX Mock Details -->
-            <div x-show="paymentMethod === 'pix'" class="text-center p-6 bg-[#F7F3EE] rounded-lg border border-[#E6DED6] space-y-4">
-                <div class="w-36 h-36 bg-white mx-auto rounded border border-[#E6DED6] p-2 flex items-center justify-center shadow-inner">
-                    <!-- QR Code Placeholder Graphic -->
-                    <div class="w-full h-full border-2 border-dashed border-[#6B5F5A] flex items-center justify-center text-[10px] text-[#6B5F5A] font-mono">
-                        [QR CODE PIX]
-                    </div>
-                </div>
-                <div class="text-xs text-[#6B5F5A] max-w-sm mx-auto">
-                    Ao finalizar o pedido, o código PIX Copia & Cola e o QR Code oficial serão gerados para pagamento via seu banco.
-                </div>
-            </div>
-
-            <!-- Credit Card Mock Fields -->
-            <div x-show="paymentMethod === 'card'" class="space-y-4" style="display: none;">
-                <div>
-                    <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Número do Cartão</label>
-                    <input type="text" placeholder="0000 0000 0000 0000" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none">
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Validade (MM/AA)</label>
-                        <input type="text" placeholder="12/28" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Código CVV</label>
-                        <input type="text" placeholder="123" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-[#6B5F5A] mb-1">Nome Impresso no Cartão</label>
-                    <input type="text" placeholder="MARIANA SILVEIRA" class="w-full bg-[#F7F3EE] border border-[#E6DED6] rounded-md px-3.5 py-2 text-sm focus:bg-white focus:outline-none">
-                </div>
+            <div class="p-4 bg-[#F7F3EE] rounded-lg border border-[#E6DED6] text-xs text-[#6B5F5A] leading-relaxed">
+                Ao clicar em <strong class="text-[#1C1412]">Finalizar Pedido</strong>, seu pedido será reservado no nosso sistema e o link oficial de pagamento da operadora escolhida será exibido imediatamente.
             </div>
         </div>
 

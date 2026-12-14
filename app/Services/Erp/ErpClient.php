@@ -70,6 +70,11 @@ class ErpClient
         return $this->request()->post('/api/v1/ecommerce/vendas', $payload);
     }
 
+    public function getSale(string $codigoOrigem): Response
+    {
+        return $this->request()->get("/api/v1/ecommerce/vendas/{$codigoOrigem}");
+    }
+
     public function cancelSale(string $codigoOrigem, ?string $motivo = null): Response
     {
         return $this->request()->post("/api/v1/ecommerce/vendas/{$codigoOrigem}/cancelar", array_filter([
