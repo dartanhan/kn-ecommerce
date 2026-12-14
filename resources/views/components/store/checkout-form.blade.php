@@ -196,7 +196,7 @@
                             </div>
                             <span class="text-sm font-bold whitespace-nowrap"
                                   :class="Number(opt.price) === 0 ? 'text-[#2F6B4F]' : 'text-[#1C1412]'"
-                                  x-text="Number(opt.price) === 0 ? 'Grátis' : 'R$ ' + Number(opt.price).toFixed(2).replace('.', ',')"></span>
+                                  x-text="opt.price_label || (Number(opt.price) === 0 ? 'A combinar' : 'R$ ' + Number(opt.price).toFixed(2).replace('.', ','))"></span>
                         </label>
                     </template>
                 </div>

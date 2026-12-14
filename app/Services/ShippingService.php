@@ -28,6 +28,7 @@ class ShippingService
                 'description' => "Retire pessoalmente ({$storeHint})",
                 'eta' => 'Pronto no mesmo dia',
                 'price' => 0.0,
+                'price_label' => 'Sem custo',
             ],
         ];
 
@@ -38,27 +39,32 @@ class ShippingService
                 'description' => 'Separação na loja; você solicita o Uber Moto após confirmação',
                 'eta' => 'Retirada após confirmação',
                 'price' => 0.0,
+                'price_label' => 'Por conta do cliente',
             ];
         }
 
         $zone = $this->matchMotoboyZone($digits);
         if ($zone !== null) {
+            $zonePrice = (float) $zone['price'];
             $options[] = [
                 'code' => 'MOTOBOY LOJA',
                 'label' => 'Motoboy da Loja',
                 'description' => "Taxa a combinar conforme região/distância — {$zone['label']} (paga à parte na entrega)",
                 'eta' => (string) $zone['eta'],
-                'price' => (float) $zone['price'],
+                'price' => $zonePrice,
+                'price_label' => $zonePrice > 0 ? 'R$ ' . number_format($zonePrice, 2, ',', '.') : 'A combinar',
             ];
         }
 
         $national = config('shipping.national');
+        $nationalPrice = (float) ($national['price'] ?? 18.50);
         $options[] = [
             'code' => (string) ($national['code'] ?? 'ENTREGA_ECOMMERCE'),
             'label' => (string) ($national['label'] ?? 'Sedex Expresso'),
             'description' => (string) ($national['description'] ?? 'Envio nacional'),
             'eta' => (string) ($national['eta'] ?? '2 a 5 dias úteis'),
-            'price' => (float) ($national['price'] ?? 18.50),
+            'price' => $nationalPrice,
+            'price_label' => $nationalPrice > 0 ? 'R$ ' . number_format($nationalPrice, 2, ',', '.') : 'A combinar',
         ];
 
         return $options;
