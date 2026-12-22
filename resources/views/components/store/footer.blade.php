@@ -63,7 +63,7 @@
                         </svg>
                         <div>
                             <span class="block text-xs text-[#6B5F5A]">E-mail de Contato:</span>
-                            <a href="mailto:sac@kncosmeticos.com" class="font-semibold text-[#1C1412] hover:text-[#7A1F3D] transition-colors">sac@kncosmeticos.com</a>
+                            <a href="mailto:contato@kncosmeticos.com" class="font-semibold text-[#1C1412] hover:text-[#7A1F3D] transition-colors">contato@kncosmeticos.com</a>
                         </div>
                     </li>
                     <li class="flex items-start gap-2.5">
